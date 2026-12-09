@@ -1,23 +1,28 @@
 import {
   Check,
+  Clock3,
   Code2,
   Compass,
   Database,
   ExternalLink,
   GitCompareArrows,
   Info,
+  ListChecks,
   Server,
+  SlidersHorizontal,
   Sparkles,
   StickyNote,
+  UserRound,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ActionBar, DropdownSelect, PageHeading } from "../components/UI";
+import { DropdownSelect, PageHeading } from "../components/UI";
 import { useApp } from "../store/AppContext";
 import type { TechnologyChoices } from "../types";
 import {
   findSimilarPublicProjects,
   getAllKnownSkills,
+  getFirstWeekTaskSuggestions,
   getSuggestedRoadmap,
   getTechnologyRecommendations,
 } from "../utils/project";
@@ -36,10 +41,11 @@ export function TechnologyPage({ projectId }: { projectId: string }) {
   const navigate = useNavigate();
 
   const knownSkills = useMemo(() => getAllKnownSkills(project), [project]);
-  const { bestMatch: referenceProject, ranked } = useMemo(
+  const { bestMatch: referenceProject, ranked, reasonsById } = useMemo(
     () => findSimilarPublicProjects(project, publicProjects),
     [project, publicProjects]
   );
+  const matchReasons = referenceProject ? reasonsById[referenceProject.id] ?? [] : [];
 
   const recommendedGroups = useMemo(
     () => getTechnologyRecommendations(project, referenceProject),
@@ -48,6 +54,11 @@ export function TechnologyPage({ projectId }: { projectId: string }) {
 
   const roadmapSteps = useMemo(
     () => getSuggestedRoadmap({ ...project, technologies: choices }, referenceProject),
+    [project, choices, referenceProject]
+  );
+
+  const firstWeekTasks = useMemo(
+    () => getFirstWeekTaskSuggestions({ ...project, technologies: choices }, referenceProject),
     [project, choices, referenceProject]
   );
 
@@ -67,59 +78,39 @@ export function TechnologyPage({ projectId }: { projectId: string }) {
     });
   };
 
-  const continueFlow = () => {
-    if (!choices.frontend || !choices.hosting) return;
-    updateProject(projectId, {
-      technologies: choices,
-      referenceProjectId: referenceProject?.id,
-      currentScreen: "S05",
-    });
-    navigate(`/projects/${projectId}/planning`);
-  };
-
   const selectedSummary = recommendedGroups
     .map((group) => choices[group.key] && `${group.label}: ${choices[group.key]}`)
     .filter(Boolean)
     .join(" · ");
 
-  const mustCount = project.requirements.filter((item) => item.priority === "must").length;
-
   return (
     <>
       <PageHeading
-        eyebrow="Lựa chọn công nghệ"
-        title="Chọn công nghệ & lộ trình phù hợp"
-        description="Đề xuất được đối chiếu từ dự án tương tự, kiến thức sẵn có của nhóm và thời hạn thực hiện."
+        title="Chọn công nghệ - lộ trình phù hợp"
+        actions={
+          <div className="heading-actions">
+            <button
+              className="button secondary small-btn"
+              type="button"
+              onClick={() => navigate(`/projects/${projectId}/setup`)}
+            >
+              <SlidersHorizontal size={16} /> Điều chỉnh dự án
+            </button>
+          </div>
+        }
       />
 
       <div className="inline-alert info">
         <Info />
         <div>
-          <strong>
-            Gợi ý dựa trên kiến thức sẵn có, thời hạn ({project.expectedDuration || "1–2 tháng"}) &amp; dự án tương tự
-          </strong>
-          <p>
-            Với {mustCount} tính năng bắt buộc và nền tảng đã biết{" "}
-            <strong>
-              {knownSkills.length ? knownSkills.join(", ") : "chưa khai báo"}
-            </strong>
-            {referenceProject ? (
-              <>
-                , đối chiếu cùng dự án <strong>“{referenceProject.name}”</strong> gợi ý ưu tiên bộ công nghệ vừa sức để kịp tiến độ.
-              </>
-            ) : (
-              "."
-            )}
-          </p>
+          <strong>Hệ thống đã gợi ý dựa trên dữ liệu nhóm đã thống nhất</strong>
         </div>
-        {!knownSkills.length && (
-          <button
-            type="button"
-            onClick={() => navigate(`/projects/${projectId}/setup`)}
-          >
-            Thêm kiến thức sẵn có →
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => navigate(`/projects/${projectId}/setup#known-skills`)}
+        >
+          Chỉnh sửa kiến thức sẵn có →
+        </button>
       </div>
 
       {referenceProject && (
@@ -131,9 +122,19 @@ export function TechnologyPage({ projectId }: { projectId: string }) {
               </span>
               <h2>{referenceProject.name}</h2>
               <p>
-                {referenceProject.authorGroup} · {referenceProject.projectType} · Thời gian:{" "}
-                {referenceProject.expectedDuration}
+                {referenceProject.authorGroup}
+                {referenceProject.courseName ? ` · ${referenceProject.courseName}` : ""} ·{" "}
+                {referenceProject.projectType} · Thời gian: {referenceProject.expectedDuration}
               </p>
+              {matchReasons.length > 0 && (
+                <div className="match-reason-row">
+                  {matchReasons.map((reason) => (
+                    <span className="match-reason-pill" key={reason}>
+                      {reason}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="reference-compare-controls">
               <DropdownSelect
@@ -189,6 +190,51 @@ export function TechnologyPage({ projectId }: { projectId: string }) {
               ))}
             </ol>
           </div>
+
+          <div className="first-week-box">
+            <div className="first-week-head">
+              <div>
+                <strong>
+                  <ListChecks size={17} /> Đề xuất các việc nhỏ cho tuần đầu ({firstWeekTasks.length} việc)
+                </strong>
+                <p>Chia nhỏ lộ trình thành đầu việc cụ thể, có người phụ trách và hạn dự kiến.</p>
+              </div>
+              <button
+                type="button"
+                className="button primary small-btn"
+                disabled={!choices.frontend || !choices.hosting}
+                onClick={() => {
+                  updateProject(projectId, {
+                    technologies: choices,
+                    referenceProjectId: referenceProject?.id,
+                    tasks: firstWeekTasks,
+                    currentScreen: "S05",
+                  });
+                  navigate(`/projects/${projectId}/planning`);
+                }}
+              >
+                <Sparkles size={14} /> Áp dụng sang Kế hoạch
+              </button>
+            </div>
+            <div className="first-week-grid">
+              {firstWeekTasks.map((task) => (
+                <article className="first-week-item" key={task.id}>
+                  <strong>{task.title}</strong>
+                  <div className="first-week-meta">
+                    <span>
+                      <UserRound size={12} /> {task.assigneeName || "Chưa phân công"}
+                    </span>
+                    {task.dueDate && (
+                      <span>
+                        <Clock3 size={12} /> {new Date(`${task.dueDate}T00:00:00`).toLocaleDateString("vi-VN")}
+                      </span>
+                    )}
+                  </div>
+                  <small>{task.acceptanceCriteria}</small>
+                </article>
+              ))}
+            </div>
+          </div>
         </section>
       )}
 
@@ -207,7 +253,6 @@ export function TechnologyPage({ projectId }: { projectId: string }) {
                 </span>
                 <div>
                   <h2>{group.label}</h2>
-                  <p>Chọn một phương án</p>
                 </div>
               </header>
               <div className="technology-options">
@@ -247,14 +292,6 @@ export function TechnologyPage({ projectId }: { projectId: string }) {
           rows={3}
         />
       </label>
-
-      <ActionBar
-        nextLabel="Tiếp tục: Kế hoạch & phân công"
-        backLabel="Quay lại xác định yêu cầu"
-        disabled={!choices.frontend || !choices.hosting}
-        onBack={() => navigate(`/projects/${projectId}/requirements`)}
-        onNext={continueFlow}
-      />
     </>
   );
 }

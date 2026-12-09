@@ -13,6 +13,7 @@ import { ResultPage } from "../pages/S08ResultPage";
 import { AnonymousSharePage } from "../pages/S09AnonymousSharePage";
 import { EmpathyResponsesPage } from "../pages/S10EmpathyResponsesPage";
 import { UnderstandingRatingPage } from "../pages/S11UnderstandingRatingPage";
+import { TeamDiscussionPage } from "../pages/TeamDiscussionPage";
 
 export default function App() {
   return (
@@ -32,6 +33,7 @@ export default function App() {
         <Route path="support/anonymous" element={<AnonymousSharePage />} />
         <Route path="support/anonymous/responses" element={<EmpathyResponsesPage />} />
         <Route path="support/anonymous/rating" element={<UnderstandingRatingPage />} />
+        <Route path="support/anonymous/team" element={<TeamDiscussionPage />} />
         <Route path="*" element={<Navigate to="/projects" replace />} />
       </Route>
     </Routes>

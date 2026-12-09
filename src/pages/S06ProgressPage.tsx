@@ -5,14 +5,17 @@ import {
   ChevronDown,
   Clock3,
   Filter,
+  Lightbulb,
   ListOrdered,
   MessageCircleHeart,
   Search,
+  SlidersHorizontal,
   UserRound,
+  UsersRound,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ActionBar, DropdownSelect, PageHeading } from "../components/UI";
+import { DropdownSelect, PageHeading } from "../components/UI";
 import { useApp } from "../store/AppContext";
 import type { Task } from "../types";
 import { calculateTaskProgress, getDefaultTaskGuide } from "../utils/project";
@@ -76,17 +79,21 @@ export function ProgressPage({ projectId }: { projectId: string }) {
     navigate("/support/anonymous");
   };
 
-  const continueFlow = () => {
-    updateProject(projectId, { tasks, currentScreen: "S07", status: "review" });
-    navigate(`/projects/${projectId}/review`);
-  };
-
   return (
     <>
       <PageHeading
-        eyebrow="Theo dõi tiến độ"
         title="Dự án đang tiến triển thế nào?"
-        description="Mở xem cách thực hiện và tiêu chí hoàn thành của từng đầu việc trước khi tích xác nhận."
+        actions={
+          <div className="heading-actions">
+            <button
+              className="button secondary small-btn"
+              type="button"
+              onClick={() => navigate(`/projects/${projectId}/setup`)}
+            >
+              <SlidersHorizontal size={16} /> Điều chỉnh dự án
+            </button>
+          </div>
+        }
       />
 
       <section className="progress-overview">
@@ -123,13 +130,24 @@ export function ProgressPage({ projectId }: { projectId: string }) {
                 ? "Bạn đang đi đúng hướng"
                 : "Dự án gần hoàn thành"}
           </h2>
-          <p>Mỗi đầu việc hoàn thành sẽ được phản ánh ngay trên thanh tiến độ.</p>
         </div>
       </section>
 
-      <button className="anonymous-help-cta" type="button" onClick={openAnonymous}>
-        <MessageCircleHeart /> Đang gặp khó khăn / mất phương hướng? Chia sẻ ẩn danh <span>→</span>
-      </button>
+      <div className="support-cta-row">
+        <button className="anonymous-help-cta" type="button" onClick={openAnonymous}>
+          <MessageCircleHeart /> Đang gặp khó khăn / mất phương hướng? Chia sẻ ẩn danh <span>→</span>
+        </button>
+        <button
+          className="team-discuss-cta"
+          type="button"
+          onClick={() => {
+            setReturnTo(`/projects/${projectId}/progress`);
+            navigate(`/support/anonymous/team?projectId=${encodeURIComponent(projectId)}`);
+          }}
+        >
+          <UsersRound size={18} /> Trao đổi nhóm
+        </button>
+      </div>
 
       <section className="board-toolbar">
         <label className="search-field">
@@ -159,6 +177,7 @@ export function ProgressPage({ projectId }: { projectId: string }) {
           const fallbackGuide = getDefaultTaskGuide(task.title, task.requirementId);
           const steps = task.howToSteps?.filter((s) => s.trim()) ?? fallbackGuide.howToSteps;
           const criteria = task.acceptanceCriteria?.trim() || fallbackGuide.acceptanceCriteria;
+          const beginnerTip = task.beginnerTip?.trim() || fallbackGuide.beginnerTip;
 
           return (
             <article className={`progress-task-card ${isDone ? "completed" : ""}`} key={task.id}>
@@ -173,7 +192,10 @@ export function ProgressPage({ projectId }: { projectId: string }) {
                     <CheckCircle2 />
                   </span>
                   <span className="progress-task-copy">
-                    <strong>{task.title}</strong>
+                    <strong>
+                      {task.title}
+                      {task.weekLabel && <em className="week-pill">{task.weekLabel}</em>}
+                    </strong>
                     <small>
                       <UserRound size={14} /> {task.assigneeName || "Chưa phân công"}
                       {task.dueDate && (
@@ -220,6 +242,14 @@ export function ProgressPage({ projectId }: { projectId: string }) {
                       <CheckSquare size={15} /> Tiêu chí hoàn thành
                     </h4>
                     <p>{criteria}</p>
+                    {beginnerTip && (
+                      <div className="task-beginner-tip">
+                        <Lightbulb size={14} />
+                        <span>
+                          <strong>Mẹo cho người mới:</strong> {beginnerTip}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -227,22 +257,6 @@ export function ProgressPage({ projectId }: { projectId: string }) {
           );
         })}
       </section>
-
-      <ActionBar
-        nextLabel="Kiểm tra hoàn thiện"
-        backLabel="Quay lại kế hoạch & phân công"
-        onBack={() => navigate(`/projects/${projectId}/planning`)}
-        onNext={continueFlow}
-        extra={
-          <button
-            className="button link"
-            type="button"
-            onClick={() => navigate(`/projects/${projectId}/requirements`)}
-          >
-            Điều chỉnh yêu cầu
-          </button>
-        }
-      />
     </>
   );
 }

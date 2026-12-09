@@ -9,13 +9,14 @@ import {
   UsersRound,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeading } from "../components/UI";
 import {
   createMockResponses,
   DESIRED_TO_RESPONSE_TYPE,
   findSimilarExperiences,
   MOOD_OPTIONS,
+  normalizeMoodLabel,
 } from "../data/mockResponses";
 import { useApp } from "../store/AppContext";
 import type { AnonymousPost } from "../types";
@@ -35,8 +36,16 @@ const desiredLabels: Record<AnonymousPost["desiredResponse"], string> = {
 };
 
 export function EmpathyResponsesPage() {
-  const { state, setAnonymousPost, setResponses, updateResponse } = useApp();
+  const {
+    state,
+    setAnonymousPost,
+    setResponses,
+    updateResponse,
+  } = useApp();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const switchFromId = searchParams.get("switch");
   const [responseIndex, setResponseIndex] = useState(0);
+  const [loopedNotice, setLoopedNotice] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -56,12 +65,27 @@ export function EmpathyResponsesPage() {
     }
   }, []);
 
-  useEffect(() => {
-    setResponseIndex(0);
-  }, [state.anonymousPost?.id]);
-
   const post = state.anonymousPost;
   const responses = state.responses.filter((response) => !response.reported);
+
+  useEffect(() => {
+    if (!switchFromId || responses.length < 2) return;
+    const fromIdx = responses.findIndex((item) => item.id === switchFromId);
+    if (fromIdx >= 0) {
+      setResponseIndex((fromIdx + 1) % responses.length);
+    }
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete("switch");
+    setSearchParams(nextParams, { replace: true });
+  }, [switchFromId, responses.length]);
+
+  useEffect(() => {
+    if (!switchFromId) {
+      setResponseIndex(0);
+      setLoopedNotice(false);
+    }
+  }, [post?.id]);
+
   const currentIndex = responses.length ? Math.min(responseIndex, responses.length - 1) : 0;
   const response = responses[currentIndex];
   const preferredType = post ? DESIRED_TO_RESPONSE_TYPE[post.desiredResponse] : undefined;
@@ -71,18 +95,52 @@ export function EmpathyResponsesPage() {
     [post]
   );
 
+  const showPrev = () => {
+    if (!responses.length) return;
+    setLoopedNotice(false);
+    setResponseIndex((currentIndex - 1 + responses.length) % responses.length);
+  };
+
   const showNext = () => {
     if (!responses.length) return;
-    setResponseIndex((current) => (current + 1) % responses.length);
+    if (currentIndex === responses.length - 1) {
+      setResponseIndex(0);
+      setLoopedNotice(true);
+      return;
+    }
+    setLoopedNotice(false);
+    setResponseIndex(currentIndex + 1);
   };
 
   return (
     <main className="support-page">
       <div className="support-container">
         <PageHeading
-          eyebrow="Phản hồi đồng cảm"
-          title="Bạn không cần tự giải quyết mọi thứ một mình"
-          description="Hệ thống ghép chia sẻ của bạn với trải nghiệm tương tự và phản hồi phù hợp với cảm xúc hiện tại."
+          title="Bạn không cô đơn"
+          actions={
+            <div className="heading-actions">
+              <button
+                className="button ghost small-btn"
+                type="button"
+                onClick={() => navigate("/support/anonymous")}
+              >
+                <ArrowLeft size={16} /> Quay lại chia sẻ ẩn danh
+              </button>
+              <button
+                className="button support small-btn"
+                type="button"
+                onClick={() =>
+                  navigate(
+                    response
+                      ? `/support/anonymous/rating?responseId=${encodeURIComponent(response.id)}`
+                      : "/support/anonymous/rating"
+                  )
+                }
+              >
+                Đánh giá mức độ được thấu hiểu <ArrowRight size={16} />
+              </button>
+            </div>
+          }
         />
 
         {post && (
@@ -92,7 +150,9 @@ export function EmpathyResponsesPage() {
             </span>
             <div>
               <small>
-                Chia sẻ của bạn · {post.topic} · {desiredLabels[post.desiredResponse]}
+                Chia sẻ của bạn · {normalizeMoodLabel(post.topic)} · {desiredLabels[post.desiredResponse]}
+                {post.projectName ? ` · Dự án: ${post.projectName}` : ""}
+                {post.relatedTaskTitle ? ` · Task: ${post.relatedTaskTitle}` : ""}
               </small>
               <p>{post.content}</p>
             </div>
@@ -124,7 +184,6 @@ export function EmpathyResponsesPage() {
             <h2>
               Phản hồi {responses.length ? currentIndex + 1 : 0}/{responses.length}
             </h2>
-            <p>Ưu tiên hiển thị phản hồi khớp với cảm xúc và mong muốn bạn đã chọn.</p>
           </div>
         </div>
 
@@ -141,9 +200,16 @@ export function EmpathyResponsesPage() {
                     Phù hợp cảm xúc · {typeLabels[response.responseType]}
                   </small>
                 </div>
-                {preferredType === response.responseType && (
-                  <span className="response-match-badge">Khớp mong muốn</span>
-                )}
+                <div className="response-badges-right">
+                  {preferredType === response.responseType && (
+                    <span className="response-match-badge">Khớp mong muốn</span>
+                  )}
+                  {response.rating && (
+                    <span className="response-rated-badge">
+                      Đã đánh giá: {response.rating.score}/5
+                    </span>
+                  )}
+                </div>
               </header>
               <p>{response.content}</p>
               <footer>
@@ -166,31 +232,30 @@ export function EmpathyResponsesPage() {
           </section>
         )}
 
-        <button
-          className="button secondary response-next"
-          type="button"
-          onClick={showNext}
-          disabled={responses.length < 2}
-        >
-          Xem phản hồi khác <ArrowRight size={17} />
-        </button>
-
-        <div className="support-actions">
+        <div className="response-nav">
           <button
             className="button ghost"
             type="button"
-            onClick={() => navigate("/support/anonymous")}
+            onClick={showPrev}
+            disabled={responses.length < 2}
           >
-            <ArrowLeft /> Quay lại chia sẻ
+            <ArrowLeft size={17} /> Phản hồi trước
           </button>
           <button
-            className="button support"
+            className="button secondary"
             type="button"
-            onClick={() => navigate("/support/anonymous/rating")}
+            onClick={showNext}
+            disabled={responses.length < 2}
           >
-            Đánh giá mức độ được thấu hiểu <ArrowRight size={17} />
+            Xem phản hồi khác <ArrowRight size={17} />
           </button>
         </div>
+
+        {loopedNotice && (
+          <p className="response-loop-notice" role="status">
+            Đã xem hết {responses.length} phản hồi phù hợp — đang quay lại từ Phản hồi 1/{responses.length}.
+          </p>
+        )}
       </div>
     </main>
   );

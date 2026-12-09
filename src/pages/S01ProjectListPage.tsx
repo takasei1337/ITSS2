@@ -11,12 +11,12 @@ import {
   GitCompareArrows,
   Globe,
   Search,
-  Sparkles,
+  ShieldCheck,
   Trash2,
   UsersRound,
   X,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { DropdownSelect, EmptyState, PageHeading } from "../components/UI";
 import { useApp } from "../store/AppContext";
 import type { Project, ProjectStatus } from "../types";
@@ -146,7 +146,13 @@ function PublicProjectCard({
         <span className="public-badge">
           <Eye size={13} /> Công khai · Chỉ xem
         </span>
-        <span className={`status-badge status-${displayStatus}`}>{statusLabels[displayStatus]}</span>
+        {project.verified ? (
+          <span className="verified-badge">
+            <ShieldCheck size={13} /> Đã kiểm duyệt
+          </span>
+        ) : (
+          <span className={`status-badge status-${displayStatus}`}>{statusLabels[displayStatus]}</span>
+        )}
       </div>
       <button className="project-card-main" type="button" onClick={onView}>
         <span className="project-icon public-icon">
@@ -154,6 +160,9 @@ function PublicProjectCard({
         </span>
         <h2>{project.name}</h2>
         <p>{project.description}</p>
+        {project.courseName && (
+          <span className="public-course-meta">Môn học: {project.courseName}</span>
+        )}
         {technologies && (
           <span className="project-technologies">
             <Code2 size={14} /> {technologies}
@@ -181,25 +190,37 @@ function PublicProjectCard({
         <button className="button secondary small-btn" type="button" onClick={onView}>
           <Eye size={15} /> Xem chi tiết
         </button>
-        <button className="button primary small-btn" type="button" onClick={onCompare}>
-          <GitCompareArrows size={15} /> Đối chiếu
-        </button>
+        {(project.status === "completed" || project.verified) && (
+          <button className="button primary small-btn" type="button" onClick={onCompare}>
+            <GitCompareArrows size={15} /> Đối chiếu
+          </button>
+        )}
       </div>
     </article>
   );
 }
 
 export function ProjectListPage() {
-  const { state, publicProjects, selectProject, updateProject, deleteProject, setReturnTo } = useApp();
+  const { state, publicProjects, selectProject, updateProject, deleteProject } = useApp();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | ProjectStatus>("all");
   const [deletingProject, setDeletingProject] = useState<Project | null>(null);
   const [comparingPublic, setComparingPublic] = useState<Project | null>(null);
   const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     selectProject(null);
   }, []);
+
+  useEffect(() => {
+    if (location.hash === "#public") {
+      document.getElementById("public-projects-heading")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
+  }, [location.hash]);
 
   const projects = useMemo(
     () =>
@@ -247,22 +268,12 @@ export function ProjectListPage() {
     navigate(`/projects/${target.id}/${step}`);
   };
 
-  const openAnonymous = () => {
-    setReturnTo("/projects");
-    navigate("/support/anonymous");
-  };
-
   return (
     <main className="list-page page-container wide">
       <PageHeading
-        eyebrow="Không gian làm việc"
         title="Dự án của tôi"
-        description="Tiếp tục dự án của nhóm bạn, bắt đầu từ ý tưởng mới hoặc đối chiếu với các dự án công khai để chọn hướng triển khai phù hợp."
         actions={
           <div className="heading-actions">
-            <button className="button support-outline" type="button" onClick={openAnonymous}>
-              <Sparkles size={18} /> Chia sẻ ẩn danh
-            </button>
             <button className="button primary" type="button" onClick={() => navigate("/projects/new")}>
               + Tạo dự án mới
             </button>
@@ -321,9 +332,7 @@ export function ProjectListPage() {
       <section className="public-projects-section" aria-labelledby="public-projects-heading">
         <header className="section-divider-head">
           <div>
-            <span className="eyebrow">Tham khảo &amp; Đối chiếu</span>
             <h2 id="public-projects-heading">Dự án công khai từ các nhóm khác</h2>
-            <p>Các dự án mẫu ở chế độ chỉ xem giúp bạn so sánh yêu cầu, bộ công nghệ và các bước bắt đầu phù hợp với đề tài của mình.</p>
           </div>
         </header>
 

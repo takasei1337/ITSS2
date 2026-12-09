@@ -1,6 +1,13 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { createInitialState, publicProjects } from "../data/seedData";
-import type { AnonymousPost, AppState, EmpathyResponse, Project, UnderstandingRating } from "../types";
+import { createInitialState, publicProjects, seedTeamDiscussions } from "../data/seedData";
+import type {
+  AnonymousPost,
+  AppState,
+  EmpathyResponse,
+  Project,
+  TeamDiscussionPost,
+  UnderstandingRating,
+} from "../types";
 import { getDefaultTaskGuide } from "../utils/project";
 
 const STORAGE_KEY = "project-compass.state.v2";
@@ -17,6 +24,11 @@ type AppContextValue = {
   setResponses: (responses: EmpathyResponse[]) => void;
   updateResponse: (responseId: string, changes: Partial<EmpathyResponse>) => void;
   setRating: (rating: UnderstandingRating | null) => void;
+  rateResponse: (responseId: string, rating: UnderstandingRating) => void;
+  sharePostToTeam: (post: AnonymousPost) => void;
+  unsharePostFromTeam: (sourcePostId: string) => void;
+  addTeamComment: (discussionId: string, authorName: string, content: string) => void;
+  toggleTeamCommentHelpful: (discussionId: string, commentId: string) => void;
   setReturnTo: (path: string) => void;
   resetData: () => void;
 };
@@ -34,6 +46,7 @@ function normalizeProject(project: Project): Project {
             ...task,
             howToSteps: task.howToSteps?.length ? task.howToSteps : fallback.howToSteps,
             acceptanceCriteria: task.acceptanceCriteria || fallback.acceptanceCriteria,
+            beginnerTip: task.beginnerTip || fallback.beginnerTip,
           };
         })
       : [],
@@ -45,10 +58,15 @@ function loadState(): AppState {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (!saved) return createInitialState();
     const parsed = JSON.parse(saved) as AppState;
+    const base = createInitialState();
     return {
-      ...createInitialState(),
+      ...base,
       ...parsed,
-      projects: Array.isArray(parsed.projects) ? parsed.projects.map(normalizeProject) : createInitialState().projects,
+      projects: Array.isArray(parsed.projects) ? parsed.projects.map(normalizeProject) : base.projects,
+      ratingsHistory: Array.isArray(parsed.ratingsHistory) ? parsed.ratingsHistory : [],
+      teamDiscussions: Array.isArray(parsed.teamDiscussions)
+        ? parsed.teamDiscussions
+        : structuredClone(seedTeamDiscussions),
     };
   } catch {
     return createInitialState();
@@ -110,6 +128,129 @@ export function AppProvider({ children }: { children: ReactNode }) {
       },
       setRating(rating) {
         setState((current) => ({ ...current, rating }));
+      },
+      rateResponse(responseId, rating) {
+        const ratedAt = rating.ratedAt ?? new Date().toISOString();
+        setState((current) => {
+          const targetResponse = current.responses.find((item) => item.id === responseId);
+          const fullRating: UnderstandingRating = {
+            ...rating,
+            responseId,
+            postId: rating.postId ?? targetResponse?.postId ?? current.anonymousPost?.id,
+            responseContent: rating.responseContent ?? targetResponse?.content,
+            responseType: rating.responseType ?? targetResponse?.responseType,
+            ratedAt,
+          };
+
+          const existingHistory = current.ratingsHistory ?? [];
+          const hasExisting = existingHistory.some((item) => item.responseId === responseId);
+          const nextHistory = hasExisting
+            ? existingHistory.map((item) => (item.responseId === responseId ? fullRating : item))
+            : [fullRating, ...existingHistory];
+
+          return {
+            ...current,
+            rating: fullRating,
+            ratingsHistory: nextHistory,
+            responses: current.responses.map((item) =>
+              item.id === responseId
+                ? {
+                    ...item,
+                    rating: {
+                      score: fullRating.score,
+                      note: fullRating.note,
+                      ratedAt,
+                    },
+                  }
+                : item
+            ),
+          };
+        });
+      },
+      sharePostToTeam(post) {
+        setState((current) => {
+          const existing = current.teamDiscussions ?? [];
+          const alreadyShared = existing.some((item) => item.sourcePostId === post.id);
+          const nextDiscussions: TeamDiscussionPost[] = alreadyShared
+            ? existing
+            : [
+                {
+                  id: `team-post-${Date.now()}`,
+                  sourcePostId: post.id,
+                  projectId: post.projectId,
+                  projectName: post.projectName,
+                  authorAlias: "Thành viên ẩn danh",
+                  topic: post.topic,
+                  content: post.content,
+                  desiredResponse: post.desiredResponse,
+                  relatedTaskTitle: post.relatedTaskTitle,
+                  createdAt: "Vừa chia sẻ",
+                  isOwn: true,
+                  comments: [],
+                },
+                ...existing,
+              ];
+
+          return {
+            ...current,
+            anonymousPost:
+              current.anonymousPost?.id === post.id
+                ? { ...current.anonymousPost, shareWithTeam: true }
+                : current.anonymousPost,
+            teamDiscussions: nextDiscussions,
+          };
+        });
+      },
+      unsharePostFromTeam(sourcePostId) {
+        setState((current) => ({
+          ...current,
+          anonymousPost:
+            current.anonymousPost?.id === sourcePostId
+              ? { ...current.anonymousPost, shareWithTeam: false }
+              : current.anonymousPost,
+          teamDiscussions: (current.teamDiscussions ?? []).filter(
+            (item) => item.sourcePostId !== sourcePostId && item.id !== sourcePostId
+          ),
+        }));
+      },
+      addTeamComment(discussionId, authorName, content) {
+        const trimmed = content.trim();
+        if (!trimmed) return;
+        setState((current) => ({
+          ...current,
+          teamDiscussions: (current.teamDiscussions ?? []).map((item) =>
+            item.id === discussionId
+              ? {
+                  ...item,
+                  comments: [
+                    ...item.comments,
+                    {
+                      id: `team-comment-${Date.now()}`,
+                      authorName: authorName.trim() || "Thành viên ẩn danh",
+                      content: trimmed,
+                      createdAt: "Vừa xong",
+                      helpful: false,
+                    },
+                  ],
+                }
+              : item
+          ),
+        }));
+      },
+      toggleTeamCommentHelpful(discussionId, commentId) {
+        setState((current) => ({
+          ...current,
+          teamDiscussions: (current.teamDiscussions ?? []).map((item) =>
+            item.id === discussionId
+              ? {
+                  ...item,
+                  comments: item.comments.map((comment) =>
+                    comment.id === commentId ? { ...comment, helpful: !comment.helpful } : comment
+                  ),
+                }
+              : item
+          ),
+        }));
       },
       setReturnTo(path) {
         setState((current) => ({ ...current, returnTo: path }));

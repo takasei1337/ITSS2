@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { FolderKanban, MoreHorizontal, RotateCcw, X } from "lucide-react";
+import { FolderKanban, Globe, MoreHorizontal, RotateCcw, Sparkles, X } from "lucide-react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useApp } from "../store/AppContext";
 
 export function AppLayout() {
-  const { currentProject, resetData } = useApp();
+  const { currentProject, resetData, setReturnTo } = useApp();
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const navigate = useNavigate();
@@ -36,18 +36,50 @@ export function AppLayout() {
     navigate("/projects");
   };
 
+  const openAnonymous = () => {
+    setReturnTo(location.pathname.includes("/progress") ? location.pathname : "/projects");
+    navigate("/support/anonymous");
+  };
+
+  const isPublicActive =
+    location.pathname.startsWith("/projects/public") ||
+    (location.pathname === "/projects" && location.hash === "#public");
+  const isMyProjectsActive =
+    !isPublicActive &&
+    (location.pathname === "/projects" || location.pathname.startsWith("/projects/"));
+  const isSupportActive = location.pathname.startsWith("/support/anonymous");
+
   return (
     <div className="app-shell">
       <header className="app-header">
         <Link className="brand" to="/projects" aria-label="Project Compass - Danh sách dự án">
           <span className="brand-mark"><FolderKanban size={20} /></span>
-          <span className="brand-text"><strong>Project Compass</strong><small>Biến ý tưởng thành hành động</small></span>
+          <span className="brand-text"><strong>Project Compass</strong></span>
         </Link>
-        {currentProject && location.pathname.includes("/projects/") && (
+        {currentProject && location.pathname.includes("/projects/") && !location.pathname.includes("/projects/public/") && (
           <div className="current-project"><span>Dự án hiện tại</span><strong>{currentProject.name}</strong></div>
         )}
         <nav className="header-actions" aria-label="Điều hướng chung">
-          <Link className="header-link" to="/projects">Danh sách dự án</Link>
+          <Link
+            className={`header-link ${isMyProjectsActive ? "active" : ""}`}
+            to="/projects"
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          >
+            <FolderKanban size={15} /> Dự án của tôi
+          </Link>
+          <Link
+            className={`header-link ${isPublicActive ? "active" : ""}`}
+            to="/projects#public"
+          >
+            <Globe size={15} /> Dự án công khai
+          </Link>
+          <button
+            className={`header-support-btn ${isSupportActive ? "active" : ""}`}
+            type="button"
+            onClick={openAnonymous}
+          >
+            <Sparkles size={15} /> Chia sẻ ẩn danh
+          </button>
           <div className="menu-wrap" ref={menuRef}>
             <button className="icon-button" type="button" aria-label="Mở menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((value) => !value)}><MoreHorizontal /></button>
             {menuOpen && (

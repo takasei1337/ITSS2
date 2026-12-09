@@ -1,7 +1,7 @@
-import { AlertTriangle, CheckCircle2, ClipboardCheck, MonitorSmartphone, NotebookText, ShieldCheck } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardCheck, MonitorSmartphone, NotebookText, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ActionBar, PageHeading } from "../components/UI";
+import { PageHeading } from "../components/UI";
 import { useApp } from "../store/AppContext";
 import type { CompletionState } from "../types";
 
@@ -27,15 +27,22 @@ export function CompletionPage({ projectId }: { projectId: string }) {
     updateProject(projectId, { completion: next });
   };
 
-  const continueFlow = () => {
-    if (!canViewResult) return;
-    updateProject(projectId, { completion, currentScreen: "S08", status: "completed" });
-    navigate(`/projects/${projectId}/result`);
-  };
-
   return (
     <>
-      <PageHeading eyebrow="Kiểm tra hoàn thiện" title="Dự án đã sẵn sàng để xem kết quả?" description="Đối chiếu kết quả thực hiện với các yêu cầu ban đầu trước khi tổng kết." />
+      <PageHeading
+        title="Dự án đã sẵn sàng để xem kết quả?"
+        actions={
+          <div className="heading-actions">
+            <button
+              className="button secondary small-btn"
+              type="button"
+              onClick={() => navigate(`/projects/${projectId}/setup`)}
+            >
+              <SlidersHorizontal size={16} /> Điều chỉnh dự án
+            </button>
+          </div>
+        }
+      />
       {unfinishedMust.length > 0 && <div className="inline-alert warning"><AlertTriangle /><div><strong>Còn {unfinishedMust.length} yêu cầu bắt buộc chưa có task hoàn thành</strong><p>{unfinishedMust.map((item) => item.title).join(", ")}</p></div></div>}
       <section className="checklist-card completion-single">
         <header><div><h2>Checklist hoàn thiện</h2><p>{completedChecks}/{checks.length} mục đã xác nhận</p></div><div className="mini-progress"><span style={{ width: `${(completedChecks / checks.length) * 100}%` }} /></div></header>
@@ -45,7 +52,6 @@ export function CompletionPage({ projectId }: { projectId: string }) {
         })}
       </section>
       {!canViewResult && <p className="completion-hint">Hoàn thành đủ 4 tiêu chí để mở khóa kết quả.</p>}
-      <ActionBar nextLabel="Xem kết quả dự án" backLabel="Quay lại tiếp tục làm" disabled={!canViewResult} onBack={() => navigate(`/projects/${projectId}/progress`)} onNext={continueFlow} />
     </>
   );
 }

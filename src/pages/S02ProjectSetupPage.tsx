@@ -1,9 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Code2, Lightbulb, Target, UserRound } from "lucide-react";
+import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { z } from "zod";
-import { AccessibleDateField, ActionBar, DropdownSelect, FieldError, PageHeading } from "../components/UI";
+import { AccessibleDateField, DropdownSelect, FieldError, PageHeading } from "../components/UI";
 import { useApp } from "../store/AppContext";
 import type { Project } from "../types";
 import { KNOWN_SKILL_OPTIONS, suggestedRequirements } from "../utils/project";
@@ -42,6 +43,16 @@ export function ProjectSetupPage() {
     ? publicProjects.find((item) => item.id === refFromQuery)
     : undefined;
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.hash === "#known-skills") {
+      document.getElementById("known-skills")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
+  }, [location.hash]);
 
   const {
     control,
@@ -58,8 +69,8 @@ export function ProjectSetupPage() {
           objective: existingProject.objective,
           projectType: existingProject.projectType,
           field: existingProject.field ?? "Web",
-          memberCount: existingProject.memberCount ?? "4–5 người",
-          expectedDuration: existingProject.expectedDuration ?? "1–2 tháng",
+          memberCount: existingProject.memberCount ?? "4-5 người",
+          expectedDuration: existingProject.expectedDuration ?? "1-2 tháng",
           knownSkills: Array.isArray(existingProject.knownSkills) ? existingProject.knownSkills : [],
           knownSkillsNote: existingProject.knownSkillsNote ?? "",
           referenceProjectId: existingProject.referenceProjectId ?? "",
@@ -73,8 +84,8 @@ export function ProjectSetupPage() {
           objective: "",
           projectType: prefillPublic?.projectType ?? "Web app",
           field: prefillPublic?.field ?? "Web",
-          memberCount: "4–5 người",
-          expectedDuration: "1–2 tháng",
+          memberCount: "4-5 người",
+          expectedDuration: "1-2 tháng",
           knownSkills: [],
           knownSkillsNote: "",
           referenceProjectId: refFromQuery,
@@ -136,9 +147,14 @@ export function ProjectSetupPage() {
   return (
     <main className="standalone-page page-container">
       <PageHeading
-        eyebrow="Khởi tạo dự án"
         title={existingProject ? "Điều chỉnh thông tin dự án" : "Bắt đầu từ vấn đề cần giải quyết"}
-        description="Thông tin về đề tài, kiến thức sẵn có và thời hạn giúp gợi ý công nghệ và lộ trình sát thực tế."
+        actions={
+          <div className="heading-actions">
+            <button className="button primary small-btn" type="button" onClick={submit}>
+              {existingProject ? "Lưu điều chỉnh" : "Tạo dự án"}
+            </button>
+          </div>
+        }
       />
       <form className="form-layout" onSubmit={submit}>
         <div className="form-main">
@@ -147,7 +163,6 @@ export function ProjectSetupPage() {
               <Lightbulb />
               <div>
                 <h2>Ý tưởng dự án</h2>
-                <p>Mô tả ngắn gọn, chưa cần hoàn hảo.</p>
               </div>
             </div>
             <label className="form-field">
@@ -175,7 +190,6 @@ export function ProjectSetupPage() {
               <Target />
               <div>
                 <h2>Định hướng ban đầu</h2>
-                <p>Có thể quay lại chỉnh sửa ở các bước sau.</p>
               </div>
             </div>
             <div className="form-grid">
@@ -207,13 +221,13 @@ export function ProjectSetupPage() {
               </label>
               <label className="form-field">
                 <span>Số thành viên</span>
-                <input {...register("memberCount")} placeholder="Ví dụ: 4–5 người" />
+                <input {...register("memberCount")} placeholder="Ví dụ: 4-5 người" />
               </label>
             </div>
             <div className="form-grid">
               <label className="form-field">
                 <span>Thời gian dự kiến</span>
-                <input {...register("expectedDuration")} placeholder="Ví dụ: 1–2 tháng" />
+                <input {...register("expectedDuration")} placeholder="Ví dụ: 1-2 tháng" />
               </label>
               <div className="form-field">
                 <span>Dự án công khai đối chiếu</span>
@@ -265,12 +279,11 @@ export function ProjectSetupPage() {
             </div>
           </section>
 
-          <section className="form-card">
+          <section className="form-card" id="known-skills">
             <div className="section-title">
               <Code2 />
               <div>
                 <h2>Kiến thức sẵn có của nhóm</h2>
-                <p>Chọn các ngôn ngữ, framework hoặc công cụ nhóm đã từng làm để nhận gợi ý phù hợp nhất.</p>
               </div>
             </div>
             <Controller
@@ -325,12 +338,6 @@ export function ProjectSetupPage() {
           </ol>
         </aside>
       </form>
-      <ActionBar
-        nextLabel="Tiếp tục: Xác định yêu cầu"
-        backLabel="Về danh sách dự án"
-        onBack={() => navigate("/projects")}
-        onNext={submit}
-      />
     </main>
   );
 }
