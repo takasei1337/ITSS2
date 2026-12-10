@@ -1,4 +1,4 @@
-import type { AppState, Project, Requirement, Task } from "../types";
+import type { AppState, Project, Requirement, Task, TeamDiscussionPost } from "../types";
 import { getDefaultTaskGuide, suggestedRequirements } from "../utils/project";
 
 const buildTasksFromRequirements = (
@@ -17,6 +17,7 @@ const buildTasksFromRequirements = (
         title: requirement.title,
         howToSteps: guide.howToSteps,
         acceptanceCriteria: guide.acceptanceCriteria,
+        beginnerTip: guide.beginnerTip,
         assigneeName: members[index % Math.max(members.length, 1)] ?? "",
         status: index < doneCount ? "done" : "todo",
         priority: index < 2 ? "high" : "medium",
@@ -63,7 +64,7 @@ export const publicProjects: Project[] = [
     projectType: "Web app",
     field: "Web · Quản lý",
     memberCount: "4 người",
-    expectedDuration: "1–2 tháng",
+    expectedDuration: "1-2 tháng",
     knownSkills: ["HTML/CSS/JS", "React", "Node.js", "PostgreSQL / SQL"],
     assigneeNames: "Hải, Linh, Minh, Thảo",
     targetDate: "2026-11-10",
@@ -71,6 +72,8 @@ export const publicProjects: Project[] = [
     currentScreen: "S08",
     updatedAt: "Đã hoàn thành",
     isPublic: true,
+    verified: true,
+    courseName: "Nhập môn Công nghệ phần mềm",
     authorGroup: "Nhóm CNTT-02 · K66",
     outcomeSummary: "Hoàn thành 100% tính năng cốt lõi trong 6 tuần, chạy ổn định trên Vercel.",
     starterRoadmap: [
@@ -100,7 +103,7 @@ export const publicProjects: Project[] = [
     projectType: "Web app",
     field: "Web · Đặt lịch",
     memberCount: "4 người",
-    expectedDuration: "1–2 tháng",
+    expectedDuration: "1-2 tháng",
     knownSkills: ["HTML/CSS/JS", "Vue", "Supabase"],
     assigneeNames: "Đức, Hương, Khôi, Vy",
     targetDate: "2026-12-10",
@@ -108,6 +111,8 @@ export const publicProjects: Project[] = [
     currentScreen: "S07",
     updatedAt: "Tuần trước",
     isPublic: true,
+    verified: true,
+    courseName: "Công nghệ Web & Dịch vụ trực tuyến",
     authorGroup: "Nhóm Web-07 · K66",
     outcomeSummary: "Đạt 100% task cốt lõi, đang rà soát responsive trước khi tổng kết.",
     starterRoadmap: [
@@ -145,6 +150,8 @@ export const publicProjects: Project[] = [
     currentScreen: "S08",
     updatedAt: "3 ngày trước",
     isPublic: true,
+    verified: true,
+    courseName: "Lập trình thiết bị di động",
     authorGroup: "Nhóm Mobile-04 · K67",
     outcomeSummary: "Hoàn thành 100% tính năng, đồng bộ realtime giữa thiết bị qua Firebase.",
     starterRoadmap: [
@@ -168,13 +175,13 @@ export const publicProjects: Project[] = [
     id: "public-food",
     name: "App đặt đồ ăn cho sinh viên",
     description: "Đặt trước món ăn tại căn tin vào giờ nghỉ trưa để giảm thời gian xếp hàng.",
-    problemStatement: "Sinh viên mất 15–20 phút chờ mua cơm giờ cao điểm giữa hai ca học.",
+    problemStatement: "Sinh viên mất 15-20 phút chờ mua cơm giờ cao điểm giữa hai ca học.",
     targetUsers: "Sinh viên và các quầy đồ ăn trong khuôn viên trường.",
     objective: "Cho phép đặt món trước giờ nghỉ và nhận thông báo khi món đã chuẩn bị xong.",
     projectType: "Mobile app",
     field: "Ứng dụng di động · Dịch vụ",
     memberCount: "4 người",
-    expectedDuration: "1–2 tháng",
+    expectedDuration: "1-2 tháng",
     knownSkills: ["Flutter", "Node.js", "PostgreSQL / SQL"],
     assigneeNames: "Hà, Khoa, Lan, Minh",
     targetDate: "2026-12-28",
@@ -182,6 +189,8 @@ export const publicProjects: Project[] = [
     currentScreen: "S06",
     updatedAt: "Hôm qua",
     isPublic: true,
+    verified: false,
+    courseName: "ITSS in Japanese (2)",
     authorGroup: "Nhóm SE-03 · K67",
     outcomeSummary: "Đang thực hiện (50% nhiệm vụ hoàn thành) — đã xong luồng xem menu và đặt món.",
     starterRoadmap: [
@@ -213,8 +222,8 @@ export const seedProjects: Project[] = [
     objective: "Giúp nhóm thống nhất yêu cầu, chọn công nghệ phù hợp và theo dõi tiến độ rõ ràng.",
     projectType: "Web app",
     field: "Web",
-    memberCount: "4–5 người",
-    expectedDuration: "1–2 tháng",
+    memberCount: "4-5 người",
+    expectedDuration: "1-2 tháng",
     knownSkills: ["HTML/CSS/JS", "React", "Git"],
     knownSkillsNote: "Tailwind CSS",
     referenceProjectId: "public-library",
@@ -230,11 +239,39 @@ export const seedProjects: Project[] = [
   },
 ];
 
+export const seedTeamDiscussions: TeamDiscussionPost[] = [
+  {
+    id: "team-post-1",
+    projectId: "group-capstone",
+    projectName: "Website quản lý đồ án nhóm",
+    authorAlias: "Thành viên ẩn danh",
+    topic: "Áp lực vì tiến độ",
+    content:
+      "Mình đang phụ trách phần giao việc và cập nhật tiến độ nhưng thấy còn nhiều đầu việc nhỏ phát sinh, hơi lo không kịp ghép code trước deadline.",
+    desiredResponse: "action",
+    relatedTaskTitle: "Giao việc",
+    createdAt: "Hôm nay, 09:15",
+    isOwn: false,
+    comments: [
+      {
+        id: "team-comment-1",
+        authorName: "Thành viên trong nhóm",
+        content:
+          "Tối nay nhóm họp nhanh 15 phút rà lại mấy việc phụ nhé, phần test giao diện mình có thể phụ bạn một tay.",
+        createdAt: "Hôm nay, 09:40",
+        helpful: true,
+      },
+    ],
+  },
+];
+
 export const createInitialState = (): AppState => ({
   projects: structuredClone(seedProjects),
   currentProjectId: null,
   anonymousPost: null,
   responses: [],
   rating: null,
+  ratingsHistory: [],
+  teamDiscussions: structuredClone(seedTeamDiscussions),
   returnTo: "/projects",
 });

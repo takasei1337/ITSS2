@@ -1,12 +1,17 @@
 import type { AnonymousPost, EmpathyResponse, SimilarExperience } from "../types";
 
 export const MOOD_OPTIONS = [
-  "😟 Lo lắng, mất phương hướng",
-  "😣 Áp lực vì tiến độ",
-  "😕 Thiếu kỹ năng hoặc kinh nghiệm",
-  "😞 Khó phối hợp với nhóm",
-  "🙂 Muốn tìm một góc nhìn khác",
+  "Lo lắng, mất phương hướng",
+  "Áp lực vì tiến độ",
+  "Thiếu kỹ năng hoặc kinh nghiệm",
+  "Khó phối hợp với nhóm",
+  "Muốn tìm một góc nhìn khác",
 ] as const;
+
+export function normalizeMoodLabel(topic: string): string {
+  const cleaned = topic.replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\s]+/u, "").trim();
+  return MOOD_OPTIONS.find((m) => m.toLowerCase() === cleaned.toLowerCase()) ?? (cleaned || MOOD_OPTIONS[0]);
+}
 
 export const DESIRED_TO_RESPONSE_TYPE: Record<
   AnonymousPost["desiredResponse"],
@@ -24,7 +29,7 @@ type MoodResponseTemplate = {
 };
 
 const RESPONSES_BY_MOOD: Record<string, MoodResponseTemplate[]> = {
-  "😟 Lo lắng, mất phương hướng": [
+  "Lo lắng, mất phương hướng": [
     {
       responseType: "validation",
       content:
@@ -33,7 +38,7 @@ const RESPONSES_BY_MOOD: Record<string, MoodResponseTemplate[]> = {
     {
       responseType: "action",
       content:
-        "Bạn thử tạm gác các tính năng mở rộng sang một bên, chỉ giữ lại 1–2 yêu cầu 'Phải có' cốt lõi nhất rồi tách thành 1 việc nhỏ làm xong trong 30 phút tới.",
+        "Bạn thử tạm gác các tính năng mở rộng sang một bên, chỉ giữ lại 1-2 yêu cầu 'Phải có' cốt lõi nhất rồi tách thành 1 việc nhỏ làm xong trong 30 phút tới.",
     },
     {
       responseType: "perspective",
@@ -46,7 +51,7 @@ const RESPONSES_BY_MOOD: Record<string, MoodResponseTemplate[]> = {
         "Chỉ cần chốt được bước đầu tiên rõ ràng, sự hoang mang sẽ giảm đi rất nhanh. Bạn đã đi đúng hướng khi dừng lại để sắp xếp lại mục tiêu.",
     },
   ],
-  "😣 Áp lực vì tiến độ": [
+  "Áp lực vì tiến độ": [
     {
       responseType: "validation",
       content:
@@ -68,7 +73,7 @@ const RESPONSES_BY_MOOD: Record<string, MoodResponseTemplate[]> = {
         "Chậm tiến độ một nhịp không có nghĩa là dự án sẽ thất bại. Mỗi task nhỏ được tick hoàn thành hôm nay đều giúp bạn lấy lại nhịp độ trước hạn nộp.",
     },
   ],
-  "😕 Thiếu kỹ năng hoặc kinh nghiệm": [
+  "Thiếu kỹ năng hoặc kinh nghiệm": [
     {
       responseType: "validation",
       content:
@@ -90,7 +95,7 @@ const RESPONSES_BY_MOOD: Record<string, MoodResponseTemplate[]> = {
         "Thiếu kinh nghiệm ban đầu chỉ là khoảng cách ngắn hạn. Khi bạn chia phần chưa biết thành từng câu hỏi nhỏ và xử lý từng bước, bạn sẽ tiến bộ nhanh hơn mình nghĩ.",
     },
   ],
-  "😞 Khó phối hợp với nhóm": [
+  "Khó phối hợp với nhóm": [
     {
       responseType: "validation",
       content:
@@ -112,7 +117,7 @@ const RESPONSES_BY_MOOD: Record<string, MoodResponseTemplate[]> = {
         "Chủ động đặt lại cách phân chia rõ ràng từ bây giờ sẽ giúp cả nhóm nhẹ đầu hơn ở giai đoạn cuối. Sự thẳng thắn mang tính xây dựng của bạn rất đáng trân trọng.",
     },
   ],
-  "🙂 Muốn tìm một góc nhìn khác": [
+  "Muốn tìm một góc nhìn khác": [
     {
       responseType: "validation",
       content:
@@ -139,7 +144,7 @@ const RESPONSES_BY_MOOD: Record<string, MoodResponseTemplate[]> = {
 const SIMILAR_EXPERIENCES: SimilarExperience[] = [
   {
     id: "exp-1",
-    topic: "😣 Áp lực vì tiến độ",
+    topic: "Áp lực vì tiến độ",
     situation:
       "Trước hạn nộp 5 ngày, nhóm mình vẫn còn hơn nửa số task chưa xong và ai cũng cuống vì sợ không kịp ghép bài.",
     lesson:
@@ -148,7 +153,7 @@ const SIMILAR_EXPERIENCES: SimilarExperience[] = [
   },
   {
     id: "exp-2",
-    topic: "😣 Áp lực vì tiến độ",
+    topic: "Áp lực vì tiến độ",
     situation:
       "Mình bị trễ lịch 2 task liền vì tính năng phức tạp hơn dự kiến, càng nhìn bảng tiến độ càng thấy áp lực.",
     lesson:
@@ -157,7 +162,7 @@ const SIMILAR_EXPERIENCES: SimilarExperience[] = [
   },
   {
     id: "exp-3",
-    topic: "😟 Lo lắng, mất phương hướng",
+    topic: "Lo lắng, mất phương hướng",
     situation:
       "Lúc mới nhận đề tài, nhóm mình liệt kê gần 15 tính năng nhưng không biết chọn công nghệ nào và bắt đầu viết gì trước.",
     lesson:
@@ -166,7 +171,7 @@ const SIMILAR_EXPERIENCES: SimilarExperience[] = [
   },
   {
     id: "exp-4",
-    topic: "😕 Thiếu kỹ năng hoặc kinh nghiệm",
+    topic: "Thiếu kỹ năng hoặc kinh nghiệm",
     situation:
       "Nhóm mình chọn framework mới nhưng cả 4 bạn đều chưa từng làm thực tế nên mất cả tuần đầu chỉ để đọc tài liệu mà chưa ra giao diện.",
     lesson:
@@ -175,7 +180,7 @@ const SIMILAR_EXPERIENCES: SimilarExperience[] = [
   },
   {
     id: "exp-5",
-    topic: "😞 Khó phối hợp với nhóm",
+    topic: "Khó phối hợp với nhóm",
     situation:
       "Mỗi bạn code một kiểu, đến lúc ghép code thì xung đột Git và có việc bị trùng, việc lại bỏ sót.",
     lesson:
@@ -184,7 +189,7 @@ const SIMILAR_EXPERIENCES: SimilarExperience[] = [
   },
   {
     id: "exp-6",
-    topic: "🙂 Muốn tìm một góc nhìn khác",
+    topic: "Muốn tìm một góc nhìn khác",
     situation:
       "Mình thấy ứng dụng ngày càng rối vì cố nhét quá nhiều màn hình quản trị mà trải nghiệm chính lại chưa mượt.",
     lesson:
@@ -193,12 +198,15 @@ const SIMILAR_EXPERIENCES: SimilarExperience[] = [
   },
 ];
 
-export function findSimilarExperiences(post: Pick<AnonymousPost, "topic" | "content">): SimilarExperience[] {
-  const normalizedContent = post.content.toLowerCase();
+export function findSimilarExperiences(
+  post: Pick<AnonymousPost, "topic" | "content" | "relatedTaskTitle">
+): SimilarExperience[] {
+  const normalizedTopic = normalizeMoodLabel(post.topic);
+  const normalizedText = `${post.relatedTaskTitle ?? ""} ${post.content}`.toLowerCase();
   const scored = SIMILAR_EXPERIENCES.map((exp) => {
-    let score = exp.topic === post.topic ? 5 : 0;
+    let score = exp.topic === normalizedTopic ? 5 : 0;
     for (const kw of exp.keywords) {
-      if (normalizedContent.includes(kw)) score += 2;
+      if (normalizedText.includes(kw)) score += 2;
     }
     return { exp, score };
   }).sort((a, b) => b.score - a.score);
@@ -218,7 +226,8 @@ export function createMockResponses(postOrId: AnonymousPost | string): EmpathyRe
         }
       : postOrId;
 
-  const templates = RESPONSES_BY_MOOD[post.topic] ?? RESPONSES_BY_MOOD[MOOD_OPTIONS[0]];
+  const normalizedTopic = normalizeMoodLabel(post.topic);
+  const templates = RESPONSES_BY_MOOD[normalizedTopic] ?? RESPONSES_BY_MOOD[MOOD_OPTIONS[0]];
   const preferredType = DESIRED_TO_RESPONSE_TYPE[post.desiredResponse];
 
   const ordered = [
@@ -226,13 +235,22 @@ export function createMockResponses(postOrId: AnonymousPost | string): EmpathyRe
     ...templates.filter((item) => item.responseType !== preferredType),
   ];
 
-  return ordered.map((item, index) => ({
-    id: `${post.id}-response-${index + 1}`,
-    postId: post.id,
-    content: item.content,
-    responseType: item.responseType,
-    matchedTopic: post.topic,
-    helpful: false,
-    reported: false,
-  }));
+  return ordered.map((item, index) => {
+    const taskPrefix =
+      index === 0 && post.relatedTaskTitle
+        ? `Với đầu việc "${post.relatedTaskTitle}", `
+        : "";
+    const content = taskPrefix
+      ? `${taskPrefix}${item.content.charAt(0).toLowerCase()}${item.content.slice(1)}`
+      : item.content;
+    return {
+      id: `${post.id}-response-${index + 1}`,
+      postId: post.id,
+      content,
+      responseType: item.responseType,
+      matchedTopic: normalizedTopic,
+      helpful: false,
+      reported: false,
+    };
+  });
 }

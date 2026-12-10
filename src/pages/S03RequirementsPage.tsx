@@ -6,11 +6,12 @@ import {
   GitCompareArrows,
   ListChecks,
   Plus,
+  SlidersHorizontal,
   Target,
   Trash2,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { ActionBar, DropdownSelect, PageHeading } from "../components/UI";
+import { DropdownSelect, PageHeading } from "../components/UI";
 import { useApp } from "../store/AppContext";
 import type { Project, Requirement, RequirementPriority } from "../types";
 import { findSimilarPublicProjects, suggestedRequirements } from "../utils/project";
@@ -44,12 +45,13 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
     [requirements]
   );
 
-  const { bestMatch, ranked } = useMemo(
+  const { bestMatch, ranked, reasonsById } = useMemo(
     () => findSimilarPublicProjects(project, publicProjects),
     [project, publicProjects]
   );
 
   const referenceProject: Project | undefined = bestMatch;
+  const matchReasons = referenceProject ? reasonsById[referenceProject.id] ?? [] : [];
 
   const priorityOptions = columns.map((option) => ({ value: option.id, label: option.label }));
 
@@ -101,22 +103,21 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
     );
   };
 
-  const continueFlow = () => {
-    if (!requirements.length) return;
-    updateProject(projectId, {
-      requirements,
-      referenceProjectId: referenceProject?.id,
-      currentScreen: "S04",
-    });
-    navigate(`/projects/${projectId}/technology`);
-  };
-
   return (
     <>
       <PageHeading
-        eyebrow="Yêu cầu dự án"
         title="Xác định yêu cầu"
-        description="Chọn các yêu cầu cần thiết, đối chiếu với dự án tương tự và sắp xếp mức độ ưu tiên."
+        actions={
+          <div className="heading-actions">
+            <button
+              className="button secondary small-btn"
+              type="button"
+              onClick={() => navigate(`/projects/${projectId}/setup`)}
+            >
+              <SlidersHorizontal size={16} /> Điều chỉnh dự án
+            </button>
+          </div>
+        }
       />
 
       <section className="context-strip">
@@ -136,7 +137,9 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
               </span>
               <h2>{referenceProject.name}</h2>
               <p>
-                {referenceProject.authorGroup} · {referenceProject.projectType} · Công nghệ:{" "}
+                {referenceProject.authorGroup}
+                {referenceProject.courseName ? ` · ${referenceProject.courseName}` : ""} ·{" "}
+                {referenceProject.projectType} · Công nghệ:{" "}
                 {[
                   referenceProject.technologies.frontend,
                   referenceProject.technologies.backend,
@@ -145,6 +148,15 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
                   .filter(Boolean)
                   .join(" + ")}
               </p>
+              {matchReasons.length > 0 && (
+                <div className="match-reason-row">
+                  {matchReasons.map((reason) => (
+                    <span className="match-reason-pill" key={reason}>
+                      {reason}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="reference-compare-controls">
               <DropdownSelect
@@ -339,14 +351,6 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
           </span>
         </div>
       </section>
-
-      <ActionBar
-        nextLabel="Tiếp tục: Chọn công nghệ"
-        backLabel="Quay lại khởi tạo dự án"
-        disabled={!requirements.length}
-        onBack={() => navigate(`/projects/${projectId}/setup`)}
-        onNext={continueFlow}
-      />
     </>
   );
 }

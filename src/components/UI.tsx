@@ -27,7 +27,7 @@ export function PageHeading({
 }: {
   eyebrow?: string;
   title: string;
-  description: string;
+  description?: string;
   actions?: ReactNode;
 }) {
   return (
@@ -36,7 +36,7 @@ export function PageHeading({
       <div className="page-title-row">
         <div>
           <h1>{title}</h1>
-          <p>{description}</p>
+          {description && <p>{description}</p>}
         </div>
         {actions}
       </div>
@@ -51,6 +51,7 @@ export function ActionBar({
   onNext,
   disabled = false,
   extra,
+  inline = false,
 }: {
   backLabel?: string;
   nextLabel: string;
@@ -58,7 +59,26 @@ export function ActionBar({
   onNext: () => void;
   disabled?: boolean;
   extra?: ReactNode;
+  inline?: boolean;
 }) {
+  if (inline) {
+    return (
+      <div className="heading-actions">
+        {extra}
+        <button className="button ghost small-btn" type="button" onClick={onBack}>
+          <ArrowLeft size={16} /> {backLabel}
+        </button>
+        <button
+          className="button primary small-btn"
+          type="button"
+          onClick={onNext}
+          disabled={disabled}
+        >
+          {nextLabel} <ArrowRight size={16} />
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="action-bar">
       <div>
@@ -106,6 +126,7 @@ export function EmptyState({
 export type DropdownOption<T extends string = string> = {
   value: T;
   label: string;
+  icon?: ReactNode;
 };
 
 function computePopoverStyle(
@@ -188,7 +209,9 @@ export function DropdownSelect<T extends string>({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const selectedLabel = options.find((option) => option.value === value)?.label ?? placeholder;
+  const selectedOption = options.find((option) => option.value === value);
+  const selectedLabel = selectedOption?.label ?? placeholder;
+  const triggerIcon = icon ?? selectedOption?.icon;
 
   const updatePosition = useCallback(() => {
     if (!buttonRef.current) return;
@@ -238,7 +261,7 @@ export function DropdownSelect<T extends string>({
     >
       <button
         ref={buttonRef}
-        className={`dropdown-select-button ${icon ? "has-icon" : "no-icon"}`}
+        className={`dropdown-select-button ${triggerIcon ? "has-icon" : "no-icon"}`}
         type="button"
         aria-label={ariaLabel}
         aria-haspopup="listbox"
@@ -246,7 +269,7 @@ export function DropdownSelect<T extends string>({
         disabled={disabled}
         onClick={() => !disabled && setOpen((current) => !current)}
       >
-        {icon && <span className="dropdown-select-icon">{icon}</span>}
+        {triggerIcon && <span className="dropdown-select-icon">{triggerIcon}</span>}
         <span className="dropdown-select-label">{selectedLabel}</span>
         <ChevronDown size={size === "compact" ? 15 : 16} className="dropdown-select-chevron" />
       </button>
@@ -271,7 +294,10 @@ export function DropdownSelect<T extends string>({
                   setOpen(false);
                 }}
               >
-                <span>{option.label}</span>
+                <span className="dropdown-option-content">
+                  {option.icon && <span className="dropdown-option-icon">{option.icon}</span>}
+                  <span>{option.label}</span>
+                </span>
                 {value === option.value && <Check size={16} />}
               </button>
             ))}

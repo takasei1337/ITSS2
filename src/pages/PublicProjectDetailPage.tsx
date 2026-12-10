@@ -72,14 +72,21 @@ export function PublicProjectDetailPage() {
         actions={
           <div className="heading-actions">
             <button
-              className="button secondary"
+              className="button ghost small-btn"
+              type="button"
+              onClick={() => navigate("/projects")}
+            >
+              <ArrowLeft size={16} /> Về danh sách dự án
+            </button>
+            <button
+              className="button secondary small-btn"
               type="button"
               onClick={() => navigate(`/projects/new?ref=${project.id}`)}
             >
-              <Plus size={17} /> Tạo dự án mới từ mẫu này
+              <Plus size={16} /> Tạo dự án mới từ mẫu này
             </button>
-            <button className="button primary" type="button" onClick={handleCompareClick}>
-              <GitCompareArrows size={17} /> Đối chiếu với dự án của tôi
+            <button className="button primary small-btn" type="button" onClick={handleCompareClick}>
+              <GitCompareArrows size={16} /> Đối chiếu với dự án của tôi
             </button>
           </div>
         }
@@ -230,17 +237,6 @@ export function PublicProjectDetailPage() {
             ))}
           </div>
         </section>
-      </div>
-
-      <div className="action-bar">
-        <div>
-          <button className="button ghost" type="button" onClick={() => navigate("/projects")}>
-            <ArrowLeft size={18} /> Về danh sách dự án
-          </button>
-        </div>
-        <button className="button primary" type="button" onClick={handleCompareClick}>
-          <GitCompareArrows size={18} /> Đối chiếu với dự án của tôi
-        </button>
       </div>
 
       {pickTargetOpen && (

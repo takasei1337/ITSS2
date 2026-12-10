@@ -1,4 +1,4 @@
-import { ArrowLeft, Award, CheckCircle2, Code2, Flag, Lightbulb, ListChecks, Send, Trophy } from "lucide-react";
+import { Award, CheckCircle2, Code2, Flag, Lightbulb, ListChecks, Send, SlidersHorizontal, Trophy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PageHeading } from "../components/UI";
@@ -33,12 +33,23 @@ export function ResultPage({ projectId }: { projectId: string }) {
     <>
       <section className="result-hero">
         <span className="result-icon"><Trophy /></span>
-        <span className="eyebrow">Kết quả dự án</span>
         <h1>{project.name}</h1>
-        <p>Dự án đã hoàn thành checklist và sẵn sàng để tổng kết.</p>
         <div className="result-status"><CheckCircle2 size={17} /> Đã hoàn thành</div>
       </section>
-      <PageHeading title="Nhìn lại hành trình" description="Tổng hợp phạm vi, công nghệ và những gì đã hoàn thành." />
+      <PageHeading
+        title="Nhìn lại hành trình"
+        actions={
+          <div className="heading-actions">
+            <button
+              className="button secondary small-btn"
+              type="button"
+              onClick={() => navigate(`/projects/${projectId}/setup`)}
+            >
+              <SlidersHorizontal size={16} /> Điều chỉnh dự án
+            </button>
+          </div>
+        }
+      />
       <section className="result-metrics">
         <div><Flag /><strong>{mustRequirements.length}</strong><span>Yêu cầu bắt buộc</span></div>
         <div><ListChecks /><strong>{doneTasks.length}/{project.tasks.length}</strong><span>Task hoàn thành</span></div>
@@ -47,7 +58,7 @@ export function ResultPage({ projectId }: { projectId: string }) {
       <div className="result-grid">
         <section className="result-card">
           <header><Lightbulb /><h2>Giá trị dự án</h2></header>
-          <p>{project.objective || project.description}</p>
+          <p>{project.objective || project.problemStatement}</p>
           <h3>Vấn đề đã chọn</h3><p>{project.problemStatement}</p>
           <h3>Người dùng mục tiêu</h3><p>{project.targetUsers || "Chưa xác định"}</p>
         </section>
@@ -77,7 +88,6 @@ export function ResultPage({ projectId }: { projectId: string }) {
           <button className="button primary" type="button" onClick={submitFeedback}><Send size={17} /> Gửi góp ý</button>
         </section>
       </div>
-      <div className="result-actions"><button className="button primary" type="button" onClick={() => navigate("/projects")}><ArrowLeft size={18} /> Về danh sách dự án</button></div>
     </>
   );
 }

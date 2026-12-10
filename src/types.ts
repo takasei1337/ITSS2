@@ -18,6 +18,8 @@ export type Task = {
   description?: string;
   howToSteps?: string[];
   acceptanceCriteria?: string;
+  beginnerTip?: string;
+  weekLabel?: string;
   assigneeName?: string;
   status: TaskStatus;
   priority: "low" | "medium" | "high";
@@ -66,6 +68,8 @@ export type Project = {
   lessons?: string;
   feedback?: string;
   isPublic?: boolean;
+  verified?: boolean;
+  courseName?: string;
   authorGroup?: string;
   starterRoadmap?: string[];
   outcomeSummary?: string;
@@ -73,9 +77,13 @@ export type Project = {
 
 export type AnonymousPost = {
   id: string;
+  projectId?: string;
+  projectName?: string;
   topic: string;
   content: string;
   desiredResponse: "listen" | "encourage" | "perspective" | "action";
+  relatedTaskTitle?: string;
+  shareWithTeam?: boolean;
   createdAt: string;
 };
 
@@ -87,6 +95,12 @@ export type SimilarExperience = {
   keywords: string[];
 };
 
+export type ResponseRatingSummary = {
+  score: 1 | 2 | 3 | 4 | 5;
+  note?: string;
+  ratedAt: string;
+};
+
 export type EmpathyResponse = {
   id: string;
   postId: string;
@@ -95,11 +109,40 @@ export type EmpathyResponse = {
   matchedTopic?: string;
   helpful: boolean;
   reported: boolean;
+  rating?: ResponseRatingSummary;
 };
 
 export type UnderstandingRating = {
   score: 1 | 2 | 3 | 4 | 5;
   note?: string;
+  responseId?: string;
+  postId?: string;
+  responseContent?: string;
+  responseType?: EmpathyResponse["responseType"];
+  ratedAt?: string;
+};
+
+export type TeamComment = {
+  id: string;
+  authorName: string;
+  content: string;
+  createdAt: string;
+  helpful?: boolean;
+};
+
+export type TeamDiscussionPost = {
+  id: string;
+  sourcePostId?: string;
+  projectId?: string;
+  projectName?: string;
+  authorAlias: string;
+  topic: string;
+  content: string;
+  desiredResponse: AnonymousPost["desiredResponse"];
+  relatedTaskTitle?: string;
+  createdAt: string;
+  isOwn?: boolean;
+  comments: TeamComment[];
 };
 
 export type AppState = {
@@ -108,5 +151,7 @@ export type AppState = {
   anonymousPost: AnonymousPost | null;
   responses: EmpathyResponse[];
   rating: UnderstandingRating | null;
+  ratingsHistory?: UnderstandingRating[];
+  teamDiscussions?: TeamDiscussionPost[];
   returnTo: string;
 };

@@ -1,10 +1,26 @@
-import { CheckSquare, ChevronDown, ListOrdered, Plus, Trash2, UserRound } from "lucide-react";
+import {
+  CalendarClock,
+  CheckSquare,
+  ChevronDown,
+  Lightbulb,
+  ListOrdered,
+  Plus,
+  SlidersHorizontal,
+  Sparkles,
+  Trash2,
+  UserRound,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AccessibleDateField, ActionBar, DropdownSelect, PageHeading } from "../components/UI";
+import { AccessibleDateField, DropdownSelect, PageHeading } from "../components/UI";
 import { useApp } from "../store/AppContext";
 import type { Task, TaskStatus } from "../types";
-import { getDefaultTaskGuide } from "../utils/project";
+import {
+  distributeTaskDueDates,
+  findSimilarPublicProjects,
+  getDefaultTaskGuide,
+  getFirstWeekTaskSuggestions,
+} from "../utils/project";
 
 const statusLabels: Record<TaskStatus, string> = {
   todo: "Chưa làm",
@@ -25,43 +41,27 @@ const statusOptions = Object.entries(statusLabels).map(([value, label]) => ({
 }));
 
 export function PlanningPage({ projectId }: { projectId: string }) {
-  const { state, updateProject } = useApp();
+  const { state, publicProjects, updateProject } = useApp();
   const project = state.projects.find((item) => item.id === projectId)!;
+  const { bestMatch: referenceProject } = useMemo(
+    () => findSimilarPublicProjects(project, publicProjects),
+    [project, publicProjects]
+  );
 
   const initialTasks = useMemo(() => {
-    const memberList = project.assigneeNames
-      .split(",")
-      .map((name) => name.trim())
-      .filter(Boolean);
-
     if (project.tasks.length) {
       return project.tasks.map((task) => {
-        if (task.howToSteps?.length && task.acceptanceCriteria) return task;
         const guide = getDefaultTaskGuide(task.title, task.requirementId);
         return {
           ...task,
           howToSteps: task.howToSteps?.length ? task.howToSteps : guide.howToSteps,
           acceptanceCriteria: task.acceptanceCriteria || guide.acceptanceCriteria,
+          beginnerTip: task.beginnerTip || guide.beginnerTip,
         };
       });
     }
 
-    return project.requirements
-      .filter((item) => item.priority === "must")
-      .map((item, index): Task => {
-        const guide = getDefaultTaskGuide(item.title, item.id);
-        return {
-          id: `task-${Date.now()}-${index}`,
-          requirementId: item.id,
-          title: item.title,
-          howToSteps: guide.howToSteps,
-          acceptanceCriteria: item.successCriteria || guide.acceptanceCriteria,
-          assigneeName: memberList[index % Math.max(memberList.length, 1)] || "",
-          status: "todo",
-          priority: index === 0 ? "high" : "medium",
-          dueDate: project.targetDate,
-        };
-      });
+    return getFirstWeekTaskSuggestions(project, referenceProject);
   }, []);
 
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
@@ -72,10 +72,11 @@ export function PlanningPage({ projectId }: { projectId: string }) {
   const navigate = useNavigate();
 
   const unassigned = useMemo(() => tasks.filter((task) => !task.assigneeName).length, [tasks]);
-  const members = project.assigneeNames
+  const parsedMembers = project.assigneeNames
     .split(",")
     .map((name) => name.trim())
     .filter(Boolean);
+  const members = parsedMembers.length ? parsedMembers : ["An", "Bình", "Chi", "Dũng"];
 
   const assigneeOptions = useMemo(
     () => [
@@ -108,6 +109,7 @@ export function PlanningPage({ projectId }: { projectId: string }) {
       title,
       howToSteps: guide.howToSteps,
       acceptanceCriteria: guide.acceptanceCriteria,
+      beginnerTip: guide.beginnerTip,
       status: "todo",
       priority: "medium",
       dueDate: project.targetDate,
@@ -123,18 +125,21 @@ export function PlanningPage({ projectId }: { projectId: string }) {
     );
   };
 
-  const continueFlow = () => {
-    if (!tasks.length) return;
-    updateProject(projectId, { tasks, currentScreen: "S06", status: "in_progress" });
-    navigate(`/projects/${projectId}/progress`);
-  };
-
   return (
     <>
       <PageHeading
-        eyebrow="Kế hoạch & phân công"
         title="Biến yêu cầu thành những việc có thể bắt đầu"
-        description="Mỗi task gồm người phụ trách, thời hạn, cách thực hiện và tiêu chí hoàn thành rõ ràng."
+        actions={
+          <div className="heading-actions">
+            <button
+              className="button secondary small-btn"
+              type="button"
+              onClick={() => navigate(`/projects/${projectId}/setup`)}
+            >
+              <SlidersHorizontal size={16} /> Điều chỉnh dự án
+            </button>
+          </div>
+        }
       />
 
       <section className="planning-summary">
@@ -153,12 +158,37 @@ export function PlanningPage({ projectId }: { projectId: string }) {
       </section>
 
       <section className="task-table-card">
-        <header>
+        <header className="task-table-header-row">
           <div>
             <h2>Danh sách công việc</h2>
             <p>
-              Bấm “Chi tiết” trên từng dòng để xem hoặc chỉnh sửa cách thực hiện và tiêu chí hoàn thành.
+              Bấm “Chi tiết” trên từng dòng để xem hoặc chỉnh sửa cách thực hiện, tiêu chí hoàn thành và mẹo cho người mới.
             </p>
+          </div>
+          <div className="task-table-header-actions">
+            <button
+              className="button secondary small-btn"
+              type="button"
+              onClick={() => {
+                const suggestions = getFirstWeekTaskSuggestions(project, referenceProject);
+                const existingTitles = new Set(tasks.map((item) => item.title.trim().toLowerCase()));
+                const missing = suggestions.filter(
+                  (item) => !existingTitles.has(item.title.trim().toLowerCase())
+                );
+                if (missing.length) {
+                  saveTasks([...tasks, ...missing]);
+                }
+              }}
+            >
+              <Sparkles size={15} /> Gợi ý task tuần đầu
+            </button>
+            <button
+              className="button secondary small-btn"
+              type="button"
+              onClick={() => saveTasks(distributeTaskDueDates(tasks, project.targetDate))}
+            >
+              <CalendarClock size={15} /> Phân bổ hạn tự động
+            </button>
           </div>
         </header>
 
@@ -294,6 +324,21 @@ export function PlanningPage({ projectId }: { projectId: string }) {
                         />
                       </label>
                     </div>
+                    <div className="task-detail-col full-span">
+                      <label className="task-detail-label">
+                        <span>
+                          <Lightbulb size={15} /> Mẹo cho người mới khi bắt đầu
+                        </span>
+                        <input
+                          type="text"
+                          value={task.beginnerTip ?? ""}
+                          onChange={(event) =>
+                            updateTask(task.id, { beginnerTip: event.target.value })
+                          }
+                          placeholder="Gợi ý ngắn giúp thành viên mới không bị vướng ở bước đầu..."
+                        />
+                      </label>
+                    </div>
                   </div>
                 )}
               </div>
@@ -301,14 +346,6 @@ export function PlanningPage({ projectId }: { projectId: string }) {
           })}
         </div>
       </section>
-
-      <ActionBar
-        nextLabel="Bắt đầu theo dõi tiến độ"
-        backLabel="Quay lại chọn công nghệ"
-        disabled={!tasks.length}
-        onBack={() => navigate(`/projects/${projectId}/technology`)}
-        onNext={continueFlow}
-      />
     </>
   );
 }
