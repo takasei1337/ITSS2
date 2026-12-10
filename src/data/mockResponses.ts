@@ -198,13 +198,15 @@ const SIMILAR_EXPERIENCES: SimilarExperience[] = [
   },
 ];
 
-export function findSimilarExperiences(post: Pick<AnonymousPost, "topic" | "content">): SimilarExperience[] {
+export function findSimilarExperiences(
+  post: Pick<AnonymousPost, "topic" | "content" | "relatedTaskTitle">
+): SimilarExperience[] {
   const normalizedTopic = normalizeMoodLabel(post.topic);
-  const normalizedContent = post.content.toLowerCase();
+  const normalizedText = `${post.relatedTaskTitle ?? ""} ${post.content}`.toLowerCase();
   const scored = SIMILAR_EXPERIENCES.map((exp) => {
     let score = exp.topic === normalizedTopic ? 5 : 0;
     for (const kw of exp.keywords) {
-      if (normalizedContent.includes(kw)) score += 2;
+      if (normalizedText.includes(kw)) score += 2;
     }
     return { exp, score };
   }).sort((a, b) => b.score - a.score);
@@ -233,13 +235,22 @@ export function createMockResponses(postOrId: AnonymousPost | string): EmpathyRe
     ...templates.filter((item) => item.responseType !== preferredType),
   ];
 
-  return ordered.map((item, index) => ({
-    id: `${post.id}-response-${index + 1}`,
-    postId: post.id,
-    content: item.content,
-    responseType: item.responseType,
-    matchedTopic: normalizedTopic,
-    helpful: false,
-    reported: false,
-  }));
+  return ordered.map((item, index) => {
+    const taskPrefix =
+      index === 0 && post.relatedTaskTitle
+        ? `Với đầu việc "${post.relatedTaskTitle}", `
+        : "";
+    const content = taskPrefix
+      ? `${taskPrefix}${item.content.charAt(0).toLowerCase()}${item.content.slice(1)}`
+      : item.content;
+    return {
+      id: `${post.id}-response-${index + 1}`,
+      postId: post.id,
+      content,
+      responseType: item.responseType,
+      matchedTopic: normalizedTopic,
+      helpful: false,
+      reported: false,
+    };
+  });
 }

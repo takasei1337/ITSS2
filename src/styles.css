@@ -1982,10 +1982,10 @@ p {
 }
 .result-hero {
   margin: 0 0 32px;
-  padding: 38px;
+  padding: 36px 28px;
   border-radius: 18px;
   color: #fff;
-  background: linear-gradient(135deg, #1d6d42, #3e9b5e);
+  background: linear-gradient(135deg, #165b37, #1f7a4a);
   text-align: center;
 }
 .result-icon {
@@ -2006,8 +2006,9 @@ p {
   color: #d6f5df;
 }
 .result-hero h1 {
-  margin-bottom: 8px;
-  font-size: 38px;
+  margin-bottom: 12px;
+  color: #fff;
+  font-size: 36px;
 }
 .result-hero p {
   margin-bottom: 15px;
@@ -2145,15 +2146,14 @@ p {
 
 .support-page {
   min-height: calc(100vh - 68px);
-  padding: 34px 20px 90px;
+  padding: 0;
   background: linear-gradient(180deg, #fffaf4 0, #f7f9fc 320px);
 }
-.support-container {
-  width: min(1240px, 100%);
-  margin: 0 auto;
-}
+.support-container,
 .support-container.narrow {
-  width: min(1240px, 100%);
+  width: min(1240px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 36px 0 110px;
 }
 .support-page .eyebrow {
   color: var(--support);

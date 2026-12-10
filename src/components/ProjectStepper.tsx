@@ -15,6 +15,9 @@ export function ProjectStepper({ project, current }: { project: Project; current
   const currentIndex = steps.findIndex((step) => step.id === current);
   const maxIndex = Math.max(currentIndex, steps.findIndex((step) => step.id === project.currentScreen));
   const checklistComplete = Object.values(project.completion).every(Boolean);
+  const hasUnfinishedMust = project.requirements
+    .filter((item) => item.priority === "must")
+    .some((requirement) => !project.tasks.some((task) => task.requirementId === requirement.id && task.status === "done"));
 
   return (
     <nav className="project-stepper" aria-label="Tiến trình dự án">
@@ -26,7 +29,7 @@ export function ProjectStepper({ project, current }: { project: Project; current
         {steps.map((step, index) => {
           const completed = index < currentIndex;
           const currentStep = index === currentIndex;
-          const available = step.id === "S08" ? index <= maxIndex || checklistComplete : true;
+          const available = step.id === "S08" ? (index <= maxIndex || checklistComplete) && !hasUnfinishedMust : true;
           const content = <><span className="step-dot">{completed ? <Check size={15} /> : index + 1}</span><span>{step.label}</span></>;
           return (
             <li className={`${completed ? "completed" : ""} ${currentStep ? "current" : ""} ${!available ? "locked" : ""}`} key={step.id}>

@@ -58,7 +58,7 @@ export function ResultPage({ projectId }: { projectId: string }) {
       <div className="result-grid">
         <section className="result-card">
           <header><Lightbulb /><h2>Giá trị dự án</h2></header>
-          <p>{project.objective || project.description}</p>
+          <p>{project.objective || project.problemStatement}</p>
           <h3>Vấn đề đã chọn</h3><p>{project.problemStatement}</p>
           <h3>Người dùng mục tiêu</h3><p>{project.targetUsers || "Chưa xác định"}</p>
         </section>

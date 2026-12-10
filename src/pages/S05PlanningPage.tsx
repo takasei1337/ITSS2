@@ -72,10 +72,11 @@ export function PlanningPage({ projectId }: { projectId: string }) {
   const navigate = useNavigate();
 
   const unassigned = useMemo(() => tasks.filter((task) => !task.assigneeName).length, [tasks]);
-  const members = project.assigneeNames
+  const parsedMembers = project.assigneeNames
     .split(",")
     .map((name) => name.trim())
     .filter(Boolean);
+  const members = parsedMembers.length ? parsedMembers : ["An", "Bình", "Chi", "Dũng"];
 
   const assigneeOptions = useMemo(
     () => [

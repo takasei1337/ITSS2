@@ -19,7 +19,7 @@ export function CompletionPage({ projectId }: { projectId: string }) {
   const navigate = useNavigate();
   const completedChecks = checks.filter((item) => completion[item.key]).length;
   const unfinishedMust = project.requirements.filter((item) => item.priority === "must").filter((requirement) => !project.tasks.some((task) => task.requirementId === requirement.id && task.status === "done"));
-  const canViewResult = completedChecks === checks.length;
+  const canViewResult = completedChecks === checks.length && unfinishedMust.length === 0;
 
   const toggleCheck = (key: keyof Pick<CompletionState, "requirements" | "responsive" | "criticalBugs" | "guide">, checked: boolean) => {
     const next = { ...completion, [key]: checked };
@@ -51,7 +51,13 @@ export function CompletionPage({ projectId }: { projectId: string }) {
           return <label className={`check-item ${completion[item.key] ? "checked" : ""}`} key={item.key}><input type="checkbox" checked={completion[item.key]} onChange={(event) => toggleCheck(item.key, event.target.checked)} /><span className="check-visual"><CheckCircle2 /></span><Icon className="check-icon" /><span><strong>{item.title}</strong><small>{item.description}</small></span></label>;
         })}
       </section>
-      {!canViewResult && <p className="completion-hint">Hoàn thành đủ 4 tiêu chí để mở khóa kết quả.</p>}
+      {!canViewResult && (
+        <p className="completion-hint">
+          {unfinishedMust.length > 0
+            ? "Hoàn thành tất cả yêu cầu “Phải có” ở bước Tiến độ và đủ 4 tiêu chí để mở khóa kết quả."
+            : "Hoàn thành đủ 4 tiêu chí để mở khóa kết quả."}
+        </p>
+      )}
     </>
   );
 }
