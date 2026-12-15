@@ -3623,6 +3623,20 @@ p {
   font-weight: 600;
   color: #334155;
 }
+.team-comment-author-row input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 11px;
+  border: 1px solid #cfd8e3;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13.5px;
+  outline: 0;
+}
+.team-comment-author-row input:focus {
+  border-color: var(--support);
+  box-shadow: 0 0 0 3px rgba(232, 93, 4, 0.12);
+}
 .team-comment-input-row {
   display: flex;
   align-items: flex-end;

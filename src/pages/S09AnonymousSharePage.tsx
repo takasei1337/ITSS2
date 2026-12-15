@@ -128,16 +128,6 @@ export function AnonymousSharePage() {
     window.setTimeout(() => navigate("/support/anonymous/responses"), 450);
   };
 
-  const viewResponses = () => {
-    if (content.trim().length >= 20) {
-      if (!createLatestPost()) return;
-    } else if (!state.anonymousPost) {
-      setError("Hãy chia sẻ thêm một chút để nhận phản hồi phù hợp hơn.");
-      return;
-    }
-    navigate("/support/anonymous/responses");
-  };
-
   return (
     <main className="support-page">
       <div className="support-container">
@@ -151,13 +141,6 @@ export function AnonymousSharePage() {
                 onClick={() => navigate("/support/anonymous/team")}
               >
                 <UsersRound size={16} /> Trao đổi nhóm
-              </button>
-              <button
-                className="button secondary small-btn"
-                type="button"
-                onClick={viewResponses}
-              >
-                <MessageCircleMore size={16} /> Xem phản hồi đồng cảm →
               </button>
             </div>
           }
@@ -284,7 +267,7 @@ export function AnonymousSharePage() {
         <section className="personal-share-section" aria-label="Bài viết cá nhân đã chia sẻ">
           <header className="personal-share-head">
             <div>
-              <h2>Bài viết cá nhân sau khi chia sẻ ({(state.anonymousPosts ?? []).length})</h2>
+              <h2>Bài viết cá nhân sau khi chia sẻ</h2>
             </div>
             {(state.anonymousPosts ?? []).length > 0 && (
               <div className="personal-share-filters">
@@ -344,6 +327,16 @@ export function AnonymousSharePage() {
               <div className="personal-share-list">
                 {personalPosts.map((item) => {
                   const moodLabel = normalizeMoodLabel(item.topic);
+                  const communityThread = (state.communityShares ?? []).find(
+                    (share) => share.id === item.id
+                  );
+                  const teamThread = (state.teamDiscussions ?? []).find(
+                    (disc) => disc.sourcePostId === item.id
+                  );
+                  const syncedComments = [
+                    ...(communityThread?.comments ?? []),
+                    ...(teamThread?.comments ?? []),
+                  ];
                   return (
                     <article className="personal-share-card" key={item.id}>
                       <div className="personal-share-meta">
@@ -361,6 +354,25 @@ export function AnonymousSharePage() {
                         )}
                       </div>
                       <p>{item.content}</p>
+                      {syncedComments.length > 0 && (
+                        <div className="team-comments-block" style={{ marginBottom: 12 }}>
+                          <div className="team-comments-title">
+                            <MessageCircleMore size={15} />
+                            <strong>Phản hồi đã nhận</strong>
+                          </div>
+                          <ul className="team-comment-list">
+                            {syncedComments.map((comment) => (
+                              <li key={comment.id} className="team-comment-item">
+                                <div className="team-comment-meta">
+                                  <strong>{comment.authorName}</strong>
+                                  <small>{comment.createdAt}</small>
+                                </div>
+                                <p>{comment.content}</p>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
                       <div className="personal-share-actions">
                         <button
                           className="button secondary small-btn"
@@ -413,7 +425,7 @@ export function AnonymousSharePage() {
                   <div className="team-comments-block">
                     <div className="team-comments-title">
                       <MessageCircleMore size={15} />
-                      <strong>Phản hồi từ cộng đồng ({item.comments.length})</strong>
+                      <strong>Phản hồi từ cộng đồng</strong>
                     </div>
 
                     {item.comments.length > 0 ? (

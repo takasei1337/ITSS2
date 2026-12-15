@@ -189,7 +189,9 @@ export function PublicProjectDetailPage() {
                 <ExternalLink size={15} /> Mở repository trên GitHub
               </a>
             ) : (
-              <p className="muted-note">Nhóm chưa đính kèm link GitHub công khai.</p>
+              <p className="muted-note">
+                Dự án mẫu minh họa chưa đính kèm link GitHub ngoài (bạn có thể gắn link GitHub thật khi tạo hoặc chỉnh sửa dự án của mình).
+              </p>
             )}
           </section>
         )}

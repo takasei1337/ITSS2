@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createInitialState, publicProjects as seedPublicProjects, seedCommunityShares, seedTeamDiscussions } from "../data/seedData";
+import { normalizeMoodLabel } from "../data/mockResponses";
 import type {
   AnonymousPost,
   AppState,
@@ -61,18 +62,30 @@ function loadState(): AppState {
     if (!saved) return createInitialState();
     const parsed = JSON.parse(saved) as AppState;
     const base = createInitialState();
+    const anonymousPosts = Array.isArray(parsed.anonymousPosts) ? parsed.anonymousPosts : [];
+    const baseCommunityShares = Array.isArray(parsed.communityShares)
+      ? parsed.communityShares
+      : structuredClone(seedCommunityShares);
+    const existingCommunityIds = new Set(baseCommunityShares.map((item) => item.id));
+    const missingFromCommunity = anonymousPosts
+      .filter((item) => item.id !== "sample-post" && !existingCommunityIds.has(item.id))
+      .map((item) => ({
+        id: item.id,
+        mood: normalizeMoodLabel(item.topic),
+        content: item.content,
+        createdAt: "Vừa chia sẻ",
+        comments: [],
+      }));
     return {
       ...base,
       ...parsed,
       projects: Array.isArray(parsed.projects) ? parsed.projects.map(normalizeProject) : base.projects,
-      anonymousPosts: Array.isArray(parsed.anonymousPosts) ? parsed.anonymousPosts : [],
+      anonymousPosts,
       ratingsHistory: Array.isArray(parsed.ratingsHistory) ? parsed.ratingsHistory : [],
       teamDiscussions: Array.isArray(parsed.teamDiscussions)
         ? parsed.teamDiscussions
         : structuredClone(seedTeamDiscussions),
-      communityShares: Array.isArray(parsed.communityShares)
-        ? parsed.communityShares
-        : structuredClone(seedCommunityShares),
+      communityShares: [...missingFromCommunity, ...baseCommunityShares],
     };
   } catch {
     return createInitialState();
@@ -136,8 +149,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
             return { ...current, anonymousPost: null };
           }
           const existing = current.anonymousPosts ?? [];
+          const isNewPost = post.id !== "sample-post" && !existing.some((item) => item.id === post.id);
           const nextPosts = [post, ...existing.filter((item) => item.id !== post.id)];
-          return { ...current, anonymousPost: post, anonymousPosts: nextPosts };
+          const existingCommunity = current.communityShares ?? [];
+          const nextCommunity = isNewPost && !existingCommunity.some((item) => item.id === post.id)
+            ? [
+                {
+                  id: post.id,
+                  mood: normalizeMoodLabel(post.topic),
+                  content: post.content,
+                  createdAt: "Vừa chia sẻ",
+                  comments: [],
+                },
+                ...existingCommunity,
+              ]
+            : existingCommunity;
+          return {
+            ...current,
+            anonymousPost: post,
+            anonymousPosts: nextPosts,
+            communityShares: nextCommunity,
+          };
         });
       },
       setResponses(responses) {
