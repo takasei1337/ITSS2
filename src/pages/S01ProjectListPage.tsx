@@ -5,11 +5,13 @@ import {
   CircleDashed,
   Clock3,
   Code2,
+  ExternalLink,
   Eye,
   Filter,
   FolderOpen,
   GitCompareArrows,
   Globe,
+  Lock,
   Search,
   ShieldCheck,
   Trash2,
@@ -54,10 +56,12 @@ function ProjectCard({
   project,
   onOpen,
   onDelete,
+  onTogglePublic,
 }: {
   project: Project;
   onOpen: () => void;
   onDelete: () => void;
+  onTogglePublic: () => void;
 }) {
   const progress = getProjectProgress(project);
   const displayStatus = getProjectDisplayStatus(project);
@@ -72,15 +76,26 @@ function ProjectCard({
           {displayStatus === "completed" ? <CheckCircle2 size={14} /> : <CircleDashed size={14} />}
           {statusLabels[displayStatus]}
         </span>
-        <button
-          className="card-delete"
-          type="button"
-          aria-label={`Xóa ${project.name}`}
-          title="Xóa dự án"
-          onClick={onDelete}
-        >
-          <Trash2 size={15} />
-        </button>
+        <div className="card-top-actions">
+          <button
+            className={`visibility-pill ${project.isPublic ? "public" : "private"}`}
+            type="button"
+            onClick={onTogglePublic}
+            title={project.isPublic ? "Đang công khai — bấm để chuyển về riêng tư" : "Đang riêng tư — bấm để công khai"}
+          >
+            {project.isPublic ? <Globe size={13} /> : <Lock size={13} />}
+            {project.isPublic ? "Công khai" : "Riêng tư"}
+          </button>
+          <button
+            className="card-delete"
+            type="button"
+            aria-label={`Xóa ${project.name}`}
+            title="Xóa dự án"
+            onClick={onDelete}
+          >
+            <Trash2 size={15} />
+          </button>
+        </div>
       </div>
       <button className="project-card-main" type="button" onClick={onOpen}>
         <span className="project-icon">
@@ -94,6 +109,16 @@ function ProjectCard({
           </span>
         )}
       </button>
+      {project.githubUrl && (
+        <a
+          className="project-github-link"
+          href={project.githubUrl}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <ExternalLink size={13} /> Mã nguồn GitHub
+        </a>
+      )}
       <div className="project-progress">
         <div>
           <span>Tiến độ</span>
@@ -169,6 +194,16 @@ function PublicProjectCard({
           </span>
         )}
       </button>
+      {project.githubUrl && (
+        <a
+          className="project-github-link"
+          href={project.githubUrl}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <ExternalLink size={13} /> Mã nguồn GitHub
+        </a>
+      )}
       <div className="project-progress">
         <div>
           <span>Tiến độ tham khảo</span>
@@ -313,6 +348,7 @@ export function ProjectListPage() {
               project={project}
               onOpen={() => openProject(project)}
               onDelete={() => setDeletingProject(project)}
+              onTogglePublic={() => updateProject(project.id, { isPublic: !project.isPublic })}
             />
           ))}
         </section>

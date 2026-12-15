@@ -3623,6 +3623,20 @@ p {
   font-weight: 600;
   color: #334155;
 }
+.team-comment-author-row input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 11px;
+  border: 1px solid #cfd8e3;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13.5px;
+  outline: 0;
+}
+.team-comment-author-row input:focus {
+  border-color: var(--support);
+  box-shadow: 0 0 0 3px rgba(232, 93, 4, 0.12);
+}
 .team-comment-input-row {
   display: flex;
   align-items: flex-end;
@@ -3968,4 +3982,115 @@ p {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+}
+
+.card-top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.visibility-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  background: #f8fafc;
+  color: var(--muted);
+}
+.visibility-pill.public {
+  border-color: #bfdbfe;
+  background: #eff6ff;
+  color: var(--primary);
+}
+.visibility-pill:hover {
+  border-color: var(--primary);
+}
+.project-github-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary);
+  text-decoration: none;
+}
+.project-github-link:hover {
+  text-decoration: underline;
+}
+.source-github-btn {
+  margin-top: 8px;
+  text-decoration: none;
+}
+.muted-note {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.response-rate-btn {
+  margin-left: auto;
+  color: var(--support) !important;
+  border-color: #f3bc96 !important;
+  background: #fff7ed !important;
+}
+
+.personal-share-section {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+.personal-share-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.personal-share-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.personal-share-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.personal-share-list {
+  display: grid;
+  gap: 12px;
+}
+.personal-share-card {
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #fff;
+}
+.personal-share-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.personal-share-card p {
+  margin: 0 0 12px;
+  line-height: 1.6;
+}
+.personal-share-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+.personal-share-empty {
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  color: var(--muted);
+  background: #fff;
 }

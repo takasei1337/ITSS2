@@ -3,7 +3,9 @@ import {
   CheckCircle2,
   Clock3,
   Code2,
+  ExternalLink,
   Eye,
+  GitBranch,
   GitCompareArrows,
   Layers,
   ListChecks,
@@ -169,6 +171,30 @@ export function PublicProjectDetailPage() {
             </p>
           )}
         </section>
+
+        {(project.githubUrl || project.sourceSummary) && (
+          <section className="result-card full source-code-card">
+            <header>
+              <GitBranch />
+              <h2>Mã nguồn dự án</h2>
+            </header>
+            {project.sourceSummary && <p>{project.sourceSummary}</p>}
+            {project.githubUrl ? (
+              <a
+                className="button secondary small-btn source-github-btn"
+                href={project.githubUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <ExternalLink size={15} /> Mở repository trên GitHub
+              </a>
+            ) : (
+              <p className="muted-note">
+                Dự án mẫu minh họa chưa đính kèm link GitHub ngoài (bạn có thể gắn link GitHub thật khi tạo hoặc chỉnh sửa dự án của mình).
+              </p>
+            )}
+          </section>
+        )}
 
         {project.starterRoadmap && project.starterRoadmap.length > 0 && (
           <section className="result-card full">

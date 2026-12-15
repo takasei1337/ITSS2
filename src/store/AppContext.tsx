@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { createInitialState, publicProjects, seedTeamDiscussions } from "../data/seedData";
+import { createInitialState, publicProjects as seedPublicProjects, seedCommunityShares, seedTeamDiscussions } from "../data/seedData";
+import { normalizeMoodLabel } from "../data/mockResponses";
 import type {
   AnonymousPost,
   AppState,
@@ -29,6 +30,8 @@ type AppContextValue = {
   unsharePostFromTeam: (sourcePostId: string) => void;
   addTeamComment: (discussionId: string, authorName: string, content: string) => void;
   toggleTeamCommentHelpful: (discussionId: string, commentId: string) => void;
+  addCommunityComment: (shareId: string, authorName: string, content: string) => void;
+  toggleCommunityCommentHelpful: (shareId: string, commentId: string) => void;
   setReturnTo: (path: string) => void;
   resetData: () => void;
 };
@@ -59,14 +62,30 @@ function loadState(): AppState {
     if (!saved) return createInitialState();
     const parsed = JSON.parse(saved) as AppState;
     const base = createInitialState();
+    const anonymousPosts = Array.isArray(parsed.anonymousPosts) ? parsed.anonymousPosts : [];
+    const baseCommunityShares = Array.isArray(parsed.communityShares)
+      ? parsed.communityShares
+      : structuredClone(seedCommunityShares);
+    const existingCommunityIds = new Set(baseCommunityShares.map((item) => item.id));
+    const missingFromCommunity = anonymousPosts
+      .filter((item) => item.id !== "sample-post" && !existingCommunityIds.has(item.id))
+      .map((item) => ({
+        id: item.id,
+        mood: normalizeMoodLabel(item.topic),
+        content: item.content,
+        createdAt: "Vừa chia sẻ",
+        comments: [],
+      }));
     return {
       ...base,
       ...parsed,
       projects: Array.isArray(parsed.projects) ? parsed.projects.map(normalizeProject) : base.projects,
+      anonymousPosts,
       ratingsHistory: Array.isArray(parsed.ratingsHistory) ? parsed.ratingsHistory : [],
       teamDiscussions: Array.isArray(parsed.teamDiscussions)
         ? parsed.teamDiscussions
         : structuredClone(seedTeamDiscussions),
+      communityShares: [...missingFromCommunity, ...baseCommunityShares],
     };
   } catch {
     return createInitialState();
@@ -80,10 +99,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   }, [state]);
 
+  const combinedPublicProjects = useMemo(() => {
+    const userPublic = state.projects
+      .filter((project) => project.isPublic)
+      .map((project) => ({
+        ...project,
+        verified: project.verified ?? project.status === "completed",
+        authorGroup: project.authorGroup || "Dự án của tôi (Công khai)",
+      }));
+    const userIds = new Set(userPublic.map((project) => project.id));
+    return [...userPublic, ...seedPublicProjects.filter((project) => !userIds.has(project.id))];
+  }, [state.projects]);
+
   const value = useMemo<AppContextValue>(
     () => ({
       state,
-      publicProjects,
+      publicProjects: combinedPublicProjects,
       currentProject: state.projects.find((project) => project.id === state.currentProjectId) ?? null,
       selectProject(projectId) {
         setState((current) => ({ ...current, currentProjectId: projectId }));
@@ -113,7 +144,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }));
       },
       setAnonymousPost(post) {
-        setState((current) => ({ ...current, anonymousPost: post }));
+        setState((current) => {
+          if (!post) {
+            return { ...current, anonymousPost: null };
+          }
+          const existing = current.anonymousPosts ?? [];
+          const isNewPost = post.id !== "sample-post" && !existing.some((item) => item.id === post.id);
+          const nextPosts = [post, ...existing.filter((item) => item.id !== post.id)];
+          const existingCommunity = current.communityShares ?? [];
+          const nextCommunity = isNewPost && !existingCommunity.some((item) => item.id === post.id)
+            ? [
+                {
+                  id: post.id,
+                  mood: normalizeMoodLabel(post.topic),
+                  content: post.content,
+                  createdAt: "Vừa chia sẻ",
+                  comments: [],
+                },
+                ...existingCommunity,
+              ]
+            : existingCommunity;
+          return {
+            ...current,
+            anonymousPost: post,
+            anonymousPosts: nextPosts,
+            communityShares: nextCommunity,
+          };
+        });
       },
       setResponses(responses) {
         setState((current) => ({ ...current, responses }));
@@ -197,6 +254,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
               current.anonymousPost?.id === post.id
                 ? { ...current.anonymousPost, shareWithTeam: true }
                 : current.anonymousPost,
+            anonymousPosts: (current.anonymousPosts ?? []).map((item) =>
+              item.id === post.id ? { ...item, shareWithTeam: true } : item
+            ),
             teamDiscussions: nextDiscussions,
           };
         });
@@ -208,6 +268,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
             current.anonymousPost?.id === sourcePostId
               ? { ...current.anonymousPost, shareWithTeam: false }
               : current.anonymousPost,
+          anonymousPosts: (current.anonymousPosts ?? []).map((item) =>
+            item.id === sourcePostId ? { ...item, shareWithTeam: false } : item
+          ),
           teamDiscussions: (current.teamDiscussions ?? []).filter(
             (item) => item.sourcePostId !== sourcePostId && item.id !== sourcePostId
           ),
@@ -252,6 +315,45 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ),
         }));
       },
+      addCommunityComment(shareId, authorName, content) {
+        const trimmed = content.trim();
+        if (!trimmed) return;
+        setState((current) => ({
+          ...current,
+          communityShares: (current.communityShares ?? []).map((item) =>
+            item.id === shareId
+              ? {
+                  ...item,
+                  comments: [
+                    ...item.comments,
+                    {
+                      id: `community-comment-${Date.now()}`,
+                      authorName: authorName.trim() || "Thành viên ẩn danh",
+                      content: trimmed,
+                      createdAt: "Vừa xong",
+                      helpful: false,
+                    },
+                  ],
+                }
+              : item
+          ),
+        }));
+      },
+      toggleCommunityCommentHelpful(shareId, commentId) {
+        setState((current) => ({
+          ...current,
+          communityShares: (current.communityShares ?? []).map((item) =>
+            item.id === shareId
+              ? {
+                  ...item,
+                  comments: item.comments.map((comment) =>
+                    comment.id === commentId ? { ...comment, helpful: !comment.helpful } : comment
+                  ),
+                }
+              : item
+          ),
+        }));
+      },
       setReturnTo(path) {
         setState((current) => ({ ...current, returnTo: path }));
       },
@@ -259,7 +361,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setState(createInitialState());
       },
     }),
-    [state]
+    [state, combinedPublicProjects]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

@@ -57,15 +57,11 @@ export function TeamDiscussionPage() {
         label: project.name,
       })),
     ];
-    if (discussions.some((item) => !item.projectId)) {
-      options.push({ value: "none", label: "Chung (chưa gắn dự án)" });
-    }
     return options;
-  }, [state.projects, discussions]);
+  }, [state.projects]);
 
   const visibleDiscussions = useMemo(() => {
     if (projectFilter === "all") return discussions;
-    if (projectFilter === "none") return discussions.filter((item) => !item.projectId);
     return discussions.filter((item) => item.projectId === projectFilter);
   }, [discussions, projectFilter]);
 

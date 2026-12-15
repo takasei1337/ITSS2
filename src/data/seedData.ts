@@ -1,4 +1,4 @@
-import type { AppState, Project, Requirement, Task, TeamDiscussionPost } from "../types";
+import type { AppState, CommunitySharePost, Project, Requirement, Task, TeamDiscussionPost } from "../types";
 import { getDefaultTaskGuide, suggestedRequirements } from "../utils/project";
 
 const buildTasksFromRequirements = (
@@ -73,6 +73,8 @@ export const publicProjects: Project[] = [
     updatedAt: "Đã hoàn thành",
     isPublic: true,
     verified: true,
+    githubUrl: "https://github.com/demirelfth/library-management-system",
+    sourceSummary: "Monorepo gồm frontend React (Vite + TypeScript) và backend Node.js/Express kết nối PostgreSQL, có script seed dữ liệu mẫu và tài liệu API trong README.",
     courseName: "Nhập môn Công nghệ phần mềm",
     authorGroup: "Nhóm CNTT-02 · K66",
     outcomeSummary: "Hoàn thành 100% tính năng cốt lõi trong 6 tuần, chạy ổn định trên Vercel.",
@@ -112,6 +114,8 @@ export const publicProjects: Project[] = [
     updatedAt: "Tuần trước",
     isPublic: true,
     verified: true,
+    githubUrl: "https://github.com/rahmat-ama/badminton_reservation_app",
+    sourceSummary: "Ứng dụng đặt sân cầu lông dùng Vue 3 (Vite, Pinia, Tailwind CSS) kết hợp backend và cơ sở dữ liệu PostgreSQL, chia module theo lịch sân và đặt chỗ.",
     courseName: "Công nghệ Web & Dịch vụ trực tuyến",
     authorGroup: "Nhóm Web-07 · K66",
     outcomeSummary: "Đạt 100% task cốt lõi, đang rà soát responsive trước khi tổng kết.",
@@ -151,6 +155,8 @@ export const publicProjects: Project[] = [
     updatedAt: "3 ngày trước",
     isPublic: true,
     verified: true,
+    githubUrl: "https://github.com/hyperonetech/Trackex",
+    sourceSummary: "Ứng dụng Flutter theo kiến trúc Feature-first, tích hợp Firebase Auth và Cloud Firestore đồng bộ thu chi realtime.",
     courseName: "Lập trình thiết bị di động",
     authorGroup: "Nhóm Mobile-04 · K67",
     outcomeSummary: "Hoàn thành 100% tính năng, đồng bộ realtime giữa thiết bị qua Firebase.",
@@ -185,14 +191,16 @@ export const publicProjects: Project[] = [
     knownSkills: ["Flutter", "Node.js", "PostgreSQL / SQL"],
     assigneeNames: "Hà, Khoa, Lan, Minh",
     targetDate: "2026-12-28",
-    status: "in_progress",
-    currentScreen: "S06",
-    updatedAt: "Hôm qua",
+    status: "completed",
+    currentScreen: "S08",
+    updatedAt: "Đã hoàn thành",
     isPublic: true,
-    verified: false,
+    verified: true,
+    githubUrl: "https://github.com/ashishu8888/Food-ordering-app",
+    sourceSummary: "App Flutter cho sinh viên kèm backend Node.js xử lý thực đơn và trạng thái đơn hàng theo thời gian thực.",
     courseName: "ITSS in Japanese (2)",
     authorGroup: "Nhóm SE-03 · K67",
-    outcomeSummary: "Đang thực hiện (50% nhiệm vụ hoàn thành) — đã xong luồng xem menu và đặt món.",
+    outcomeSummary: "Hoàn thành 100% tính năng cốt lõi (xem menu, đặt món, nhận đơn quầy bếp), chạy ổn định giờ cao điểm.",
     starterRoadmap: [
       "Bước 1 — Dựng API thực đơn và đơn hàng bằng Node.js + PostgreSQL.",
       "Bước 2 — Làm luồng đặt món cho sinh viên trước, giữ trạng thái đơn đơn giản (Mới / Đang làm / Xong).",
@@ -207,8 +215,8 @@ export const publicProjects: Project[] = [
       hosting: "Vercel",
       note: "Backend Node.js giúp kiểm soát chặt trạng thái đơn hàng giữa sinh viên và quầy bếp.",
     },
-    tasks: buildTasksFromRequirements(foodRequirements, ["Hà", "Khoa", "Lan", "Minh"], 2, "2026-12-28"),
-    completion: { requirements: false, responsive: true, criticalBugs: false, guide: false },
+    tasks: buildTasksFromRequirements(foodRequirements, ["Hà", "Khoa", "Lan", "Minh"], 4, "2026-12-28"),
+    completion: { requirements: true, responsive: true, criticalBugs: true, guide: true },
   },
 ];
 
@@ -265,13 +273,63 @@ export const seedTeamDiscussions: TeamDiscussionPost[] = [
   },
 ];
 
+export const seedCommunityShares: CommunitySharePost[] = [
+  {
+    id: "community-share-1",
+    mood: "Áp lực vì tiến độ",
+    content: "Nhóm mình sắp đến hạn nộp giữa kỳ nhưng phần đăng nhập và quản lý task vẫn chưa ghép xong với backend.",
+    createdAt: "Hôm nay, 10:15",
+    comments: [
+      {
+        id: "community-comment-1",
+        authorName: "Sinh viên CNTT · K66",
+        content: "Nhóm bạn thử chốt trước luồng đăng nhập + 1 màn task tối thiểu bằng mock API nếu backend chưa kịp, miễn chạy thông luồng chính trước.",
+        createdAt: "Hôm nay, 10:30",
+        helpful: true,
+      },
+    ],
+  },
+  {
+    id: "community-share-2",
+    mood: "Lo lắng, mất phương hướng",
+    content: "Khi mới bắt đầu đồ án, mình thấy có quá nhiều công nghệ được gợi ý nên không biết chọn stack nào cho kịp 1 tháng.",
+    createdAt: "Hôm qua, 20:40",
+    comments: [
+      {
+        id: "community-comment-2",
+        authorName: "Thành viên ẩn danh",
+        content: "Ưu tiên công nghệ ít nhất 2 người trong nhóm đã từng chạy qua, tránh học mới hoàn toàn cùng lúc cả frontend lẫn backend.",
+        createdAt: "Hôm qua, 21:05",
+        helpful: true,
+      },
+    ],
+  },
+  {
+    id: "community-share-3",
+    mood: "Khó phối hợp với nhóm",
+    content: "Mọi người trong nhóm đều bận môn khác nên rất khó thống nhất ai làm phần nào trước.",
+    createdAt: "2 ngày trước",
+    comments: [
+      {
+        id: "community-comment-3",
+        authorName: "Mentor học phần",
+        content: "Hãy tách 3 task đầu tiên thật nhỏ (dưới 2 tiếng mỗi task) rồi gán rõ 1 người phụ trách + 1 hạn hoàn thành để dễ theo dõi.",
+        createdAt: "2 ngày trước",
+        helpful: false,
+      },
+    ],
+  },
+];
+
 export const createInitialState = (): AppState => ({
   projects: structuredClone(seedProjects),
   currentProjectId: null,
   anonymousPost: null,
+  anonymousPosts: [],
   responses: [],
   rating: null,
   ratingsHistory: [],
   teamDiscussions: structuredClone(seedTeamDiscussions),
+  communityShares: structuredClone(seedCommunityShares),
   returnTo: "/projects",
 });

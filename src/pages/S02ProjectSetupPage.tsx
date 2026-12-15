@@ -23,6 +23,11 @@ const schema = z.object({
   referenceProjectId: z.string(),
   assigneeNames: z.string(),
   targetDate: z.string(),
+  githubUrl: z
+    .string()
+    .trim()
+    .refine((val) => !val || /^https?:\/\/.+/i.test(val), "Link GitHub cần bắt đầu bằng http:// hoặc https://"),
+  isPublic: z.boolean(),
 });
 type FormData = z.infer<typeof schema>;
 
@@ -31,6 +36,11 @@ const projectTypeOptions = [
   { value: "Mobile app", label: "Mobile app" },
   { value: "Dịch vụ", label: "Dịch vụ" },
   { value: "Khác", label: "Khác" },
+];
+
+const visibilityOptions = [
+  { value: "private", label: "Riêng tư (chỉ nhóm mình)" },
+  { value: "public", label: "Công khai (hiển thị ở mục Dự án công khai)" },
 ];
 
 export function ProjectSetupPage() {
@@ -76,6 +86,8 @@ export function ProjectSetupPage() {
           referenceProjectId: existingProject.referenceProjectId ?? "",
           assigneeNames: existingProject.assigneeNames,
           targetDate: existingProject.targetDate ?? "",
+          githubUrl: existingProject.githubUrl ?? "",
+          isPublic: Boolean(existingProject.isPublic),
         }
       : {
           name: "",
@@ -91,6 +103,8 @@ export function ProjectSetupPage() {
           referenceProjectId: refFromQuery,
           assigneeNames: "",
           targetDate: "",
+          githubUrl: "",
+          isPublic: false,
         },
   });
 
@@ -120,6 +134,8 @@ export function ProjectSetupPage() {
       referenceProjectId: data.referenceProjectId || undefined,
       assigneeNames: data.assigneeNames,
       targetDate: data.targetDate,
+      githubUrl: data.githubUrl.trim() || undefined,
+      isPublic: data.isPublic,
       status: existingProject?.status ?? "setup",
       currentScreen: "S03",
       updatedAt: "Vừa tạo",
@@ -272,6 +288,32 @@ export function ProjectSetupPage() {
                       value={field.value}
                       onChange={field.onChange}
                       label="Thời hạn dự kiến"
+                    />
+                  )}
+                />
+              </div>
+            </div>
+            <div className="form-grid">
+              <label className="form-field">
+                <span>Link GitHub mã nguồn (tùy chọn)</span>
+                <input
+                  {...register("githubUrl")}
+                  placeholder="https://github.com/nhom-ban/ten-du-an"
+                />
+                <FieldError>{errors.githubUrl?.message}</FieldError>
+              </label>
+              <div className="form-field">
+                <span>Quyền hiển thị dự án</span>
+                <Controller
+                  control={control}
+                  name="isPublic"
+                  render={({ field }) => (
+                    <DropdownSelect
+                      value={field.value ? "public" : "private"}
+                      onChange={(value) => field.onChange(value === "public")}
+                      options={visibilityOptions}
+                      ariaLabel="Quyền hiển thị dự án"
+                      fullWidth
                     />
                   )}
                 />
