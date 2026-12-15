@@ -69,6 +69,8 @@ export type Project = {
   feedback?: string;
   isPublic?: boolean;
   verified?: boolean;
+  githubUrl?: string;
+  sourceSummary?: string;
   courseName?: string;
   authorGroup?: string;
   starterRoadmap?: string[];
@@ -145,13 +147,23 @@ export type TeamDiscussionPost = {
   comments: TeamComment[];
 };
 
+export type CommunitySharePost = {
+  id: string;
+  mood: string;
+  content: string;
+  createdAt: string;
+  comments: TeamComment[];
+};
+
 export type AppState = {
   projects: Project[];
   currentProjectId: string | null;
   anonymousPost: AnonymousPost | null;
+  anonymousPosts?: AnonymousPost[];
   responses: EmpathyResponse[];
   rating: UnderstandingRating | null;
   ratingsHistory?: UnderstandingRating[];
   teamDiscussions?: TeamDiscussionPost[];
+  communityShares?: CommunitySharePost[];
   returnTo: string;
 };
