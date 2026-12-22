@@ -279,6 +279,7 @@ export function PlanningPage({ projectId }: { projectId: string }) {
 
                   <DropdownSelect
                     ariaLabel="Trạng thái"
+                    className={"state-" + task.status}
                     value={task.status}
                     onChange={(nextStatus) => updateTask(task.id, { status: nextStatus })}
                     options={statusOptions}

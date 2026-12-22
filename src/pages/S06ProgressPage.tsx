@@ -220,7 +220,7 @@ export function ProgressPage({ projectId }: { projectId: string }) {
           const beginnerTip = task.beginnerTip?.trim() || fallbackGuide.beginnerTip;
 
           return (
-            <article className={`progress-task-card ${isDone ? "completed" : ""}`} key={task.id}>
+            <article className={`progress-task-card state-${task.status}`} key={task.id}>
               <div className="progress-task-row">
                 <div className="progress-task-label">
                   <label className="progress-check-control">
@@ -253,7 +253,6 @@ export function ProgressPage({ projectId }: { projectId: string }) {
 
                 <div className="progress-task-right">
                   <DropdownSelect<TaskStatus>
-                    className={"state-" + task.status}
                     size="compact"
                     ariaLabel={"Trạng thái " + task.title}
                     value={task.status}

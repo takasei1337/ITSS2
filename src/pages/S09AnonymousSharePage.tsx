@@ -107,7 +107,7 @@ export function AnonymousSharePage() {
       { value: "", label: "Không gắn với công việc cụ thể" },
       ...tasks.map((task) => ({
         value: task.id,
-        label: [task.title, task.assigneeName, task.dueDate && `hạn ${task.dueDate.split("-").reverse().join("/")}`].filter(Boolean).join(", "),
+        label: task.title,
       })),
     ];
   }, [selectedProject]);

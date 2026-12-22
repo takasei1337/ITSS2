@@ -2012,10 +2012,6 @@ p {
   gap: 6px;
   color: var(--muted);
 }
-.progress-task.completed .progress-task-copy strong {
-  color: var(--muted);
-  text-decoration: line-through;
-}
 
 .completion-single {
   width: 100%;
@@ -3478,6 +3474,7 @@ p {
 /* S06 Task Card with Expandable Guide & Acceptance Criteria */
 .progress-task-card {
   border: 1px solid var(--border);
+  border-left: 4px solid var(--status-accent);
   border-radius: 12px;
   background: #fff;
   overflow: hidden;
@@ -3485,6 +3482,7 @@ p {
 }
 .progress-task-card:hover {
   border-color: #97b9d8;
+  border-left-color: var(--status-accent);
   box-shadow: 0 4px 14px rgba(32, 71, 105, 0.06);
 }
 .progress-task-row {
@@ -3507,14 +3505,13 @@ p {
   position: absolute;
   opacity: 0;
 }
-.progress-task-card.completed .progress-task-check {
+.progress-task-card.state-done .progress-task-check {
   color: #fff;
-  border-color: var(--success);
-  background: var(--success);
+  border-color: var(--status-text);
+  background: var(--status-text);
 }
-.progress-task-card.completed .progress-task-copy strong {
-  color: var(--muted);
-  text-decoration: line-through;
+.progress-task-copy strong {
+  color: var(--status-text);
 }
 .progress-task-right {
   display: flex;
@@ -4432,10 +4429,17 @@ p {
 .progress-task-right .blocked-label { font-size: 12px; margin: 0; }
 .progress-task-right .task-guide-toggle { min-height: 36px; }
 .progress-task-right .dropdown-select { width: 158px; }
-.state-todo .dropdown-select-button { background: #f1f5f9; color: #475569; }
-.state-doing .dropdown-select-button { background: #eff6ff; color: #1d4ed8; }
-.state-review .dropdown-select-button { background: #fff7ed; color: #9a3412; }
-.state-done .dropdown-select-button { background: #ecfdf5; color: #047857; }
+.state-todo { --status-accent: #ef4444; --status-text: #b91c1c; --status-bg: #fef2f2; }
+.state-doing { --status-accent: #3b82f6; --status-text: #1d4ed8; --status-bg: #eff6ff; }
+.state-review { --status-accent: #eab308; --status-text: #854d0e; --status-bg: #fefce8; }
+.state-done { --status-accent: #16a34a; --status-text: #15803d; --status-bg: #f0fdf4; }
+.progress-task-card .dropdown-select-button,
+.dropdown-select:is(.state-todo, .state-doing, .state-review, .state-done) .dropdown-select-button {
+  background: var(--status-bg);
+  color: var(--status-text);
+  border-color: color-mix(in srgb, var(--status-accent) 40%, white);
+  font-weight: 600;
+}
 .progress-filters, .progress-undo {
   display: flex;
   align-items: center;
