@@ -16,7 +16,8 @@ import { useNavigate } from "react-router-dom";
 import { DropdownSelect, PageHeading, projectTypeLabel } from "../components/UI";
 import { useApp } from "../store/AppContext";
 import type { Project, Requirement, RequirementPriority } from "../types";
-import { findSimilarPublicProjects, suggestedRequirements } from "../utils/project";
+import { findSimilarPublicProjects, requirementTitleError, suggestedRequirements, titleKey } from "../utils/project";
+import { EditableTitle } from "../components/EditableTitle";
 
 const columns: Array<{ id: RequirementPriority; label: string; description: string }> = [
   { id: "must", label: "Phải có", description: "Yêu cầu cốt lõi của dự án" },
@@ -38,7 +39,8 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
   const requirements = project.requirements;
   const [draft, setDraft] = useState(project.requirementDraft?.title ?? "");
   const draftInput = useRef<HTMLInputElement>(null);
-  const [missingTitle, setMissingTitle] = useState(false);
+  const [attemptedAdd, setAttemptedAdd] = useState(false);
+  const titleError = attemptedAdd ? requirementTitleError(requirements, draft) : "";
   const [draftPriority, setDraftPriority] = useState<RequirementPriority>(project.requirementDraft?.priority ?? "must");
   const navigate = useNavigate();
 
@@ -70,12 +72,12 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
 
   const addRequirement = () => {
     const title = draft.trim();
-    if (!title) {
-      setMissingTitle(true);
+    if (requirementTitleError(requirements, title)) {
+      setAttemptedAdd(true);
       draftInput.current?.focus();
       return;
     }
-    setMissingTitle(false);
+    setAttemptedAdd(false);
     commitRequirements([
       ...requirements,
       { id: `req-${Date.now()}`, title, priority: draftPriority },
@@ -85,10 +87,7 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
   };
 
   const importRequirement = (req: Requirement) => {
-    const exists = requirements.some(
-      (item) => item.title.trim().toLowerCase() === req.title.trim().toLowerCase()
-    );
-    if (exists) return;
+    if (requirementTitleError(requirements, req.title)) return;
     commitRequirements([
       ...requirements,
       {
@@ -109,12 +108,10 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
     commitRequirements(requirements.filter((item) => item.id !== id));
 
   const toggleSuggestion = (suggestion: Requirement) => {
-    const selected = requirements.some((item) => item.title === suggestion.title);
-    commitRequirements(
-      selected
-        ? requirements.filter((item) => item.title !== suggestion.title)
-        : [...requirements, { ...suggestion }]
-    );
+    const selected = requirements.find(item => titleKey(item.title) === titleKey(suggestion.title));
+    if (selected) return removeRequirement(selected.id);
+    const id = requirements.some(item => item.id === suggestion.id) ? `req-${Date.now()}` : suggestion.id;
+    commitRequirements([...requirements, { ...suggestion, id }]);
   };
 
   return (
@@ -199,9 +196,7 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
               <h3>Yêu cầu từ dự án tương tự <span className="preview-count">{referenceProject.requirements.length}</span></h3>
               <ul className="reference-req-list">
                 {referenceProject.requirements.map((req) => {
-                  const alreadyAdded = requirements.some(
-                    (item) => item.title.trim().toLowerCase() === req.title.trim().toLowerCase()
-                  );
+                  const alreadyAdded = requirements.some(item => titleKey(item.title) === titleKey(req.title));
                   return (
                     <li key={req.id}>
                       <div>
@@ -235,7 +230,7 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
         <h2>Gợi ý để bắt đầu</h2>
         <div className="suggestion-options">
           {suggestedRequirements.map((item) => {
-            const checked = requirements.some((requirement) => requirement.title === item.title);
+            const checked = requirements.some(requirement => titleKey(requirement.title) === titleKey(item.title));
             return (
               <label className={checked ? "selected" : ""} key={item.id}>
                 <input
@@ -267,11 +262,10 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
           <div className="requirement-add-controls">
             <input
               ref={draftInput}
-              aria-invalid={missingTitle}
-              aria-describedby={missingTitle ? "requirement-title-error" : undefined}
+              aria-invalid={!!titleError}
+              aria-describedby={titleError ? "requirement-title-error" : undefined}
               value={draft}
               onChange={event => {
-                if (event.target.value.trim()) setMissingTitle(false);
                 setDraft(event.target.value);
                 updateProject(projectId, { requirementDraft: { title: event.target.value, priority: draftPriority } });
               }}
@@ -293,7 +287,7 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
               <Plus size={17} /> Thêm
             </button>
           </div>
-          {missingTitle && <p id="requirement-title-error" role="alert" className="field-error">Hãy nhập tên yêu cầu trước khi thêm.</p>}
+          {titleError && <p id="requirement-title-error" role="alert" className="field-error">{titleError}</p>}
         </div>
       </section>
 
@@ -312,11 +306,8 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
                 .filter((item) => item.priority === column.id)
                 .map((item) => (
                   <article className="requirement-card" key={item.id}>
-                    <textarea rows={1} className="requirement-title"
-                      aria-label="Tên yêu cầu"
-                      value={item.title}
-                      onChange={(event) => updateRequirement(item.id, { title: event.target.value })}
-                    />
+                    <EditableTitle id={item.id} title={item.title} requirements={requirements}
+                      onSave={title => updateRequirement(item.id, { title })} />
                     <textarea
                       aria-label="Mô tả yêu cầu"
                       value={item.description ?? ""}

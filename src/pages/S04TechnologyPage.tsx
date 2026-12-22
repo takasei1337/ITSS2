@@ -24,6 +24,7 @@ import {
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { DropdownSelect, PageHeading, ReferenceProjectInfo } from "../components/UI";
+import { ProjectNumberField } from "../components/ProjectNumberField";
 import { useApp } from "../store/AppContext";
 import type { TechnologyChoices } from "../types";
 import {
@@ -33,6 +34,8 @@ import {
   getFirstWeekTaskSuggestions,
   getSuggestedRoadmap,
   getTechnologyRecommendations,
+  projectNumbers,
+  validProjectNumber,
 } from "../utils/project";
 
 const customExamples = {
@@ -63,6 +66,15 @@ export function TechnologyPage({ projectId }: { projectId: string }) {
   const navigate = useNavigate();
 
   const [editingSkills, setEditingSkills] = useState(false);
+  const [numbers, setNumbers] = useState(() => projectNumbers(project));
+  const updateNumber = (name: "memberCount" | "expectedDuration", value: string, unit = numbers.durationUnit) => {
+    setNumbers({ ...numbers, [name]: value, durationUnit: unit });
+    if (!validProjectNumber(value)) return;
+    const suffix = name === "memberCount" ? "người" : unit;
+    updateProject(projectId, { [name]: value ? Number(value) + " " + suffix : "" });
+  };
+  const invalidCount = !validProjectNumber(numbers.memberCount);
+  const invalidDuration = !validProjectNumber(numbers.expectedDuration);
   const [suggested, setSuggested] = useState(false);
   const skills = getAllKnownSkills({ ...project, knownSkillsNote: "" });
   const { bestMatch: referenceProject, weak, recommendationSource: contextProject, ranked, reasonsById } = useMemo(
@@ -115,7 +127,11 @@ export function TechnologyPage({ projectId }: { projectId: string }) {
           <span className="preview-icon"><UsersRound size={21} /></span>
           <h2>Kỹ năng của nhóm</h2>
           <button type="button" className="button secondary small-btn" aria-expanded={editingSkills}
-            aria-controls="skills-editor" onClick={() => setEditingSkills(!editingSkills)}>
+            disabled={editingSkills && (invalidCount || invalidDuration)}
+            aria-controls="skills-editor" onClick={() => {
+              if (!editingSkills) setNumbers(projectNumbers(project));
+              setEditingSkills(!editingSkills);
+            }}>
             {editingSkills ? <Check size={15} /> : <Pencil size={15} />}
             {editingSkills ? "Xong" : "Chỉnh sửa"}
           </button>
@@ -144,8 +160,13 @@ export function TechnologyPage({ projectId }: { projectId: string }) {
             <input value={project.knownSkillsNote ?? ""} onChange={e => updateProject(projectId, { knownSkillsNote: e.target.value })} />
           </label>
           <div className="form-grid">
-            <label className="form-field">Số thành viên<input value={project.memberCount} onChange={e => updateProject(projectId, { memberCount: e.target.value })} /></label>
-            <label className="form-field">Thời gian dự kiến<input value={project.expectedDuration} onChange={e => updateProject(projectId, { expectedDuration: e.target.value })} /></label>
+            <ProjectNumberField input={{ name: "memberCount", value: numbers.memberCount,
+              onChange: e => updateNumber("memberCount", e.target.value) }}
+              error={invalidCount ? "Số thành viên phải là số nguyên dương." : undefined} />
+            <ProjectNumberField input={{ name: "expectedDuration", value: numbers.expectedDuration,
+              onChange: e => updateNumber("expectedDuration", e.target.value) }}
+              unit={{ value: numbers.durationUnit, onChange: unit => updateNumber("expectedDuration", numbers.expectedDuration, unit) }}
+              error={invalidDuration ? "Thời gian phải là số nguyên dương." : undefined} />
           </div>
           <label className="form-field">Kỹ năng từng người - mỗi dòng một thành viên
             <textarea placeholder="An: Firebase, Vue" value={project.memberSkills ?? ""} onChange={e => updateProject(projectId, { memberSkills: e.target.value })} />

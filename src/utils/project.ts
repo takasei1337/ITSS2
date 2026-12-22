@@ -4,6 +4,33 @@ export function searchText(text: string) {
   return text.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d");
 }
 
+export function validProjectNumber(value: string) {
+  return value === "" || (/^[0-9]+$/.test(value) && Number.isSafeInteger(Number(value)) && Number(value) > 0);
+}
+
+export function projectNumbers(project?: Pick<Project, "memberCount" | "expectedDuration">) {
+  const duration = project?.expectedDuration?.trim() ?? "";
+  const unit = duration.match(/(ngày|tuần|tháng)$/i)?.[1];
+  return {
+    memberCount: project?.memberCount?.trim().replace(/\s*người$/i, "") ?? "",
+    expectedDuration: unit ? duration.slice(0, -unit.length).trim() : duration,
+    durationUnit: unit?.toLowerCase() ?? "tuần",
+  };
+}
+
+export function titleKey(title = "") {
+  return title.normalize("NFC").trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+export function requirementTitleError(requirements: Requirement[], title: string, currentId?: string) {
+  const key = titleKey(title);
+  if (!key) return "Hãy nhập tên yêu cầu.";
+  if (requirements.some(item => item.id !== currentId && titleKey(item.title) === key)) {
+    return "Tên yêu cầu đã tồn tại. Hãy chọn tên khác.";
+  }
+  return "";
+}
+
 export const KNOWN_SKILL_OPTIONS = [
   "HTML/CSS/JS",
   "TypeScript",
@@ -300,7 +327,8 @@ export function getTechnologyRecommendations(
   const isMobile = project.projectType === "Mobile app";
   const duration = project.expectedDuration ?? "";
   const upper = (s: string) => Math.max(0, ...(s.match(/\d+/g) ?? []).map(Number));
-  const isShortDuration = /ngắn/i.test(duration) || (/tuần/i.test(duration) && upper(duration) > 0 && upper(duration) <= 4);
+  const durationLimit = /ngày/i.test(duration) ? 28 : /tuần/i.test(duration) ? 4 : 0;
+  const isShortDuration = /ngắn/i.test(duration) || (upper(duration) > 0 && upper(duration) <= durationLimit);
   const people = memberSkillRows(project);
   const size = upper(project.memberCount || "") || project.assigneeNames.split(",").filter(s => s.trim()).length;
   const needs = project.requirements.filter(r => r.priority === "must").map(r => r.title + " " + (r.description || "")).join(" ");
@@ -481,7 +509,7 @@ export function getFirstWeekTaskSuggestions(
   project: Project,
   referenceProject?: Project
 ): Task[] {
-  const key = (s: string) => s.trim().toLowerCase().normalize("NFC").replace(/\s+/g, " ");
+  const key = titleKey;
   const people = new Map<string, { name: string; skills: string[]; load: number }>();
   for (const name of project.assigneeNames.split(",").map(s => s.trim()).filter(Boolean)) {
     people.set(key(name), { name, skills: [], load: 0 });
@@ -604,10 +632,9 @@ export function taskRequirementId(project: Project, task: Task) {
   if (task.requirementId === "" || project.requirements.some(r => r.id === task.requirementId)) {
     return task.requirementId;
   }
-  const normalize = (title: string) => (title || "").normalize("NFC").trim().toLowerCase().replace(/\s+/g, " ");
-  const title = normalize(task.title);
-  if (!title || project.tasks.filter(t => normalize(t.title) === title).length !== 1) return;
-  const matches = project.requirements.filter(r => normalize(r.title) === title);
+  const title = titleKey(task.title);
+  if (!title || project.tasks.filter(t => titleKey(t.title) === title).length !== 1) return;
+  const matches = project.requirements.filter(r => titleKey(r.title) === title);
   if (matches.length === 1 && !project.tasks.some(t => t.requirementId === matches[0].id)) return matches[0].id;
 }
 

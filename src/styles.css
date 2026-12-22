@@ -183,6 +183,17 @@ p {
   border-color: #9fc5f0;
   background: var(--primary-soft);
 }
+.header-guide {
+  color: #fff;
+  border-color: #5b46c5;
+  background: #5b46c5;
+}
+.header-guide:hover,
+.header-guide:focus-visible {
+  color: #fff;
+  border-color: #4732a6;
+  background: #4732a6;
+}
 .header-support-btn {
   color: var(--support);
 }
@@ -933,6 +944,17 @@ p {
 }
 .form-field b {
   color: var(--danger);
+}
+.duration-input {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.duration-input input {
+  min-width: 0;
+}
+.duration-input .dropdown-select {
+  width: 105px;
 }
 .form-field input,
 .form-field textarea,

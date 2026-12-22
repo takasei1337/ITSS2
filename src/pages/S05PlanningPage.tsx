@@ -12,6 +12,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AccessibleDateField, DropdownSelect, PageHeading } from "../components/UI";
+import { EditableTitle } from "../components/EditableTitle";
 import { useApp } from "../store/AppContext";
 import type { Task, TaskStatus } from "../types";
 import {
@@ -247,15 +248,7 @@ export function PlanningPage({ projectId }: { projectId: string }) {
             return (
               <div className={`task-item-group ${task.id === selectedId ? "task-target" : ""} ${expanded ? "expanded" : ""}`} key={task.id}>
                 <div className="task-row" role="row">
-                  <div className="task-title-cell" data-title={task.title}>
-                    <textarea
-                      rows={1}
-                      aria-label="Tên công việc"
-                      id={"task-title-" + task.id}
-                      value={task.title}
-                      onChange={(event) => updateTask(task.id, { title: event.target.value })}
-                    />
-                  </div>
+                  <EditableTitle id={task.id} title={task.title} onSave={title => updateTask(task.id, { title })} />
 
                   <DropdownSelect
                     ariaLabel="Người phụ trách"

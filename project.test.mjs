@@ -1,7 +1,27 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { projectNumbers, requirementTitleError, validProjectNumber } from "./src/utils/project.ts";
 import { getFirstWeekTaskSuggestions, hasCompletedWork, mergeEditedRows, unfinishedRequired } from "./src/utils/project.ts";
 import { localDay, deadlineNotice, canViewResult, getTechnologyRecommendations, findSimilarPublicProjects, getProjectDisplayStatus } from "./src/utils/project.ts";
+
+test("Quy mô và thời gian cho phép để trống hoặc nhập số nguyên dương", () => {
+  for (const value of ["", "1", "12"]) assert.ok(validProjectNumber(value));
+  for (const value of ["-2", "0", "0.5", "1,2", "3-4", "1e3", "abc", "9007199254740992"]) {
+    assert.equal(validProjectNumber(value), false, value);
+  }
+  assert.deepEqual(projectNumbers({ memberCount: "4 người", expectedDuration: "2 tháng" }),
+    { memberCount: "4", expectedDuration: "2", durationUnit: "tháng" });
+  assert.equal(projectNumbers().durationUnit, "tuần");
+});
+
+test("Tên yêu cầu duy nhất kể cả khi sửa, không phân biệt hoa thường và khoảng trắng", () => {
+  const list = [{ id: "a", title: "Đặt phòng" }, { id: "b", title: "Kiểm tra" }];
+  assert.ok(requirementTitleError(list, "  "));
+  assert.ok(requirementTitleError(list, " ĐẶT   phòng ".normalize("NFD")));
+  assert.ok(requirementTitleError(list, "Đặt phòng", "b"));
+  assert.equal(requirementTitleError(list, "đặt phòng", "a"), "");
+  assert.equal(requirementTitleError(list, "Đặt phòng mới"), "");
+});
 
 test("Hạn theo ngày địa phương, qua năm và mở lại việc", () => {
   const today = localDay(new Date(2026, 11, 31, 23, 59));

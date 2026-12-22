@@ -8,7 +8,8 @@ import { AccessibleDateField, DropdownSelect, FieldError, PageHeading, projectTy
 import { useApp } from "../store/AppContext";
 import type { Project } from "../types";
 import { ProjectStepper } from "../components/ProjectStepper";
-import { isGitHubRepo, KNOWN_SKILL_OPTIONS } from "../utils/project";
+import { isGitHubRepo, KNOWN_SKILL_OPTIONS, projectNumbers, validProjectNumber } from "../utils/project";
+import { ProjectNumberField } from "../components/ProjectNumberField";
 
 const schema = z.object({
   name: z.string().trim().min(1, "Hãy nhập tên dự án trước nhé.").min(2, "Tên dự án cần có ít nhất 2 ký tự."),
@@ -17,8 +18,9 @@ const schema = z.object({
   objective: z.string(),
   projectType: z.string(),
   field: z.string(),
-  memberCount: z.string(),
-  expectedDuration: z.string(),
+  memberCount: z.string().trim().refine(validProjectNumber, "Số thành viên phải là số nguyên dương."),
+  expectedDuration: z.string().trim().refine(validProjectNumber, "Thời gian phải là số nguyên dương."),
+  durationUnit: z.string(),
   knownSkills: z.array(z.string()),
   knownSkillsNote: z.string(),
   memberSkills: z.string(),
@@ -76,6 +78,7 @@ export function ProjectSetupPage() {
     formState: { errors },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
+    mode: "onTouched",
     defaultValues: existingProject
       ? {
           name: existingProject.name,
@@ -84,8 +87,7 @@ export function ProjectSetupPage() {
           objective: existingProject.objective,
           projectType: existingProject.projectType,
           field: existingProject.field ?? "Web",
-          memberCount: existingProject.memberCount ?? "4-5 người",
-          expectedDuration: existingProject.expectedDuration ?? "1-2 tháng",
+          ...projectNumbers(existingProject),
           knownSkills: Array.isArray(existingProject.knownSkills) ? existingProject.knownSkills : [],
           memberSkills: existingProject.memberSkills ?? "",
           knownSkillsNote: existingProject.knownSkillsNote ?? "",
@@ -103,8 +105,7 @@ export function ProjectSetupPage() {
           memberSkills: "",
           projectType: prefillPublic?.projectType ?? "Web app",
           field: prefillPublic?.field ?? "",
-          memberCount: "",
-          expectedDuration: "",
+          ...projectNumbers(),
           knownSkills: [],
           knownSkillsNote: "",
           referenceProjectId: refFromQuery,
@@ -115,15 +116,6 @@ export function ProjectSetupPage() {
         },
   });
 
-  useEffect(() => {
-    if (!errors.githubUrl) return;
-    const input = document.querySelector<HTMLInputElement>('input[name="githubUrl"]');
-    const section = input?.closest("details");
-    if (section) section.open = true;
-    input?.scrollIntoView({ block: "center" });
-    input?.focus({ preventScroll: true });
-  }, [errors.githubUrl]);
-
   const referenceOptions = [
     { value: "", label: "Tự động gợi ý theo đề tài" },
     ...publicProjects.filter(item => item.id !== projectId).map((item) => ({
@@ -132,7 +124,9 @@ export function ProjectSetupPage() {
     })),
   ];
 
-  const submit = handleSubmit((data) => {
+  const submit = handleSubmit(({ durationUnit, ...data }) => {
+    if (data.memberCount) data.memberCount = Number(data.memberCount) + " người";
+    if (data.expectedDuration) data.expectedDuration = Number(data.expectedDuration) + " " + durationUnit;
     const id = existingProject?.id ?? `project-${Date.now()}`;
     const project: Project = {
       id,
@@ -175,6 +169,12 @@ export function ProjectSetupPage() {
       createProject(project);
     }
     navigate(`/projects/${id}/requirements`);
+  }, invalid => {
+    for (const name of ["memberCount", "expectedDuration", "githubUrl"] as const) {
+      if (!invalid[name]) continue;
+      const section = document.querySelector(`input[name="${name}"]`)?.closest("details");
+      if (section) section.open = true;
+    }
   });
 
   return (
@@ -256,16 +256,13 @@ export function ProjectSetupPage() {
                 <span>Lĩnh vực</span>
                 <input {...register("field")} placeholder="Ví dụ: Web" />
               </label>
-              <label className="form-field">
-                <span>Số thành viên</span>
-                <input {...register("memberCount")} placeholder="Ví dụ: 4-5 người" />
-              </label>
+              <ProjectNumberField input={register("memberCount")} error={errors.memberCount?.message} />
             </div>
             <div className="form-grid">
-              <label className="form-field">
-                <span>Thời gian dự kiến</span>
-                <input {...register("expectedDuration")} placeholder="Ví dụ: 1-2 tháng" />
-              </label>
+              <Controller control={control} name="durationUnit" render={({ field }) => (
+                <ProjectNumberField input={register("expectedDuration")} error={errors.expectedDuration?.message}
+                  unit={{ value: field.value, onChange: field.onChange }} />
+              )} />
               <div className="form-field">
                 <span>Dự án công khai đối chiếu</span>
                 <Controller
