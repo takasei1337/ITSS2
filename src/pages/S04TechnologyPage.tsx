@@ -1,31 +1,53 @@
 import {
   Check,
-  Clock3,
+  CalendarDays,
+  ArrowRight,
   Code2,
-  Compass,
+  Boxes,
+  PanelsTopLeft,
+  Workflow,
+  Rocket,
   Database,
   ExternalLink,
   GitCompareArrows,
-  Info,
+  Layers3,
+  BadgeCheck,
+  UsersRound,
+  Pencil,
   ListChecks,
   Server,
-  SlidersHorizontal,
+  AlertTriangle,
   Sparkles,
   StickyNote,
   UserRound,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { DropdownSelect, PageHeading } from "../components/UI";
+import { DropdownSelect, PageHeading, ReferenceProjectInfo } from "../components/UI";
 import { useApp } from "../store/AppContext";
 import type { TechnologyChoices } from "../types";
 import {
   findSimilarPublicProjects,
   getAllKnownSkills,
+  KNOWN_SKILL_OPTIONS,
   getFirstWeekTaskSuggestions,
   getSuggestedRoadmap,
   getTechnologyRecommendations,
 } from "../utils/project";
+
+const customExamples = {
+  frontend: "Angular, Svelte, Next.js",
+  backend: "Django, Spring Boot, Laravel",
+  database: "MariaDB, Redis, SQLite",
+  hosting: "Railway, Fly.io, Cloudflare Pages",
+};
+
+const phases = [
+  { title: "Thiết lập dự án", icon: Boxes },
+  { title: "Tính năng cốt lõi", icon: PanelsTopLeft },
+  { title: "Hoàn thiện quy trình", icon: Workflow },
+  { title: "Kiểm thử và phát hành", icon: Rocket },
+];
 
 const groupIcons = {
   frontend: Code2,
@@ -37,38 +59,39 @@ const groupIcons = {
 export function TechnologyPage({ projectId }: { projectId: string }) {
   const { state, publicProjects, updateProject } = useApp();
   const project = state.projects.find((item) => item.id === projectId)!;
-  const [choices, setChoices] = useState<TechnologyChoices>(project.technologies);
+  const choices = project.technologies;
   const navigate = useNavigate();
 
-  const knownSkills = useMemo(() => getAllKnownSkills(project), [project]);
-  const { bestMatch: referenceProject, ranked, reasonsById } = useMemo(
+  const [editingSkills, setEditingSkills] = useState(false);
+  const [suggested, setSuggested] = useState(false);
+  const skills = getAllKnownSkills({ ...project, knownSkillsNote: "" });
+  const { bestMatch: referenceProject, weak, recommendationSource: contextProject, ranked, reasonsById } = useMemo(
     () => findSimilarPublicProjects(project, publicProjects),
     [project, publicProjects]
   );
   const matchReasons = referenceProject ? reasonsById[referenceProject.id] ?? [] : [];
 
   const recommendedGroups = useMemo(
-    () => getTechnologyRecommendations(project, referenceProject),
-    [project, referenceProject]
+    () => getTechnologyRecommendations(project, contextProject),
+    [project, contextProject]
   );
 
   const roadmapSteps = useMemo(
-    () => getSuggestedRoadmap({ ...project, technologies: choices }, referenceProject),
-    [project, choices, referenceProject]
+    () => getSuggestedRoadmap({ ...project, technologies: choices }, contextProject),
+    [project, choices, contextProject]
   );
 
   const firstWeekTasks = useMemo(
-    () => getFirstWeekTaskSuggestions({ ...project, technologies: choices }, referenceProject),
-    [project, choices, referenceProject]
+    () => getFirstWeekTaskSuggestions({ ...project, technologies: choices }, contextProject),
+    [project, choices, contextProject]
   );
 
   const saveChoices = (next: TechnologyChoices) => {
-    setChoices(next);
-    updateProject(projectId, { technologies: next });
+    updateProject(projectId, { technologies: next, deferred: { ...project.deferred, S04: !(next.frontend && next.hosting) } });
   };
 
   const applyReferenceStack = () => {
-    if (!referenceProject) return;
+    if (!referenceProject || weak) return;
     saveChoices({
       ...choices,
       frontend: referenceProject.technologies.frontend,
@@ -78,99 +101,127 @@ export function TechnologyPage({ projectId }: { projectId: string }) {
     });
   };
 
-  const selectedSummary = recommendedGroups
-    .map((group) => choices[group.key] && `${group.label}: ${choices[group.key]}`)
-    .filter(Boolean)
-    .join(" · ");
+  const [excluded, setExcluded] = useState<string[]>([]);
+  const selectedTasks = firstWeekTasks.filter(task => !excluded.includes(task.title));
+  const missingChoices = (["frontend", "hosting"] as const).filter(key => !choices[key]);
+  const selectedGroups = recommendedGroups.filter(group => choices[group.key]);
 
   return (
     <>
-      <PageHeading
-        title="Chọn công nghệ - lộ trình phù hợp"
-        actions={
-          <div className="heading-actions">
-            <button
-              className="button secondary small-btn"
-              type="button"
-              onClick={() => navigate(`/projects/${projectId}/setup`)}
-            >
-              <SlidersHorizontal size={16} /> Điều chỉnh dự án
-            </button>
-          </div>
-        }
-      />
+      <PageHeading title="Chọn công nghệ và lộ trình" />
 
-      <div className="inline-alert info">
-        <Info />
-        <div>
-          <strong>Hệ thống đã gợi ý dựa trên dữ liệu nhóm đã thống nhất</strong>
+      <section className="team-profile">
+        <div className="team-profile-head">
+          <span className="preview-icon"><UsersRound size={21} /></span>
+          <h2>Kỹ năng của nhóm</h2>
+          <button type="button" className="button secondary small-btn" aria-expanded={editingSkills}
+            aria-controls="skills-editor" onClick={() => setEditingSkills(!editingSkills)}>
+            {editingSkills ? <Check size={15} /> : <Pencil size={15} />}
+            {editingSkills ? "Xong" : "Chỉnh sửa"}
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => navigate(`/projects/${projectId}/setup#known-skills`)}
-        >
-          Chỉnh sửa kiến thức sẵn có →
-        </button>
-      </div>
-
-      {referenceProject && (
+        {!editingSkills && (
+          <div className="team-profile-body">
+            {!!skills.length && <div className="skill-summary">{skills.map(skill => <span key={skill}>{skill}</span>)}</div>}
+            {project.knownSkillsNote && <p>{project.knownSkillsNote}</p>}
+            {!skills.length && !project.knownSkillsNote && <p>Thêm kỹ năng để nhận gợi ý phù hợp với nhóm.</p>}
+          </div>
+        )}
+        <div id="skills-editor" hidden={!editingSkills}>
+          <div className="skill-chip-grid" role="group" aria-label="Kỹ năng chung">
+            {KNOWN_SKILL_OPTIONS.map(skill => {
+              const active = project.knownSkills.includes(skill);
+              return (
+                <button key={skill} type="button" aria-pressed={active} className={active ? "skill-chip selected" : "skill-chip"}
+                  onClick={() => updateProject(projectId, { knownSkills: active
+                    ? project.knownSkills.filter(item => item !== skill) : [...project.knownSkills, skill] })}>
+                  {active && <Check size={14} />}{skill}
+                </button>
+              );
+            })}
+          </div>
+          <label className="form-field">Kiến thức và kỹ năng khác
+            <input value={project.knownSkillsNote ?? ""} onChange={e => updateProject(projectId, { knownSkillsNote: e.target.value })} />
+          </label>
+          <div className="form-grid">
+            <label className="form-field">Số thành viên<input value={project.memberCount} onChange={e => updateProject(projectId, { memberCount: e.target.value })} /></label>
+            <label className="form-field">Thời gian dự kiến<input value={project.expectedDuration} onChange={e => updateProject(projectId, { expectedDuration: e.target.value })} /></label>
+          </div>
+          <label className="form-field">Kỹ năng từng người - mỗi dòng một thành viên
+            <textarea placeholder="An: Firebase, Vue" value={project.memberSkills ?? ""} onChange={e => updateProject(projectId, { memberSkills: e.target.value })} />
+          </label>
+          <button className="button secondary small-btn" onClick={() => navigate("/projects/" + projectId + "/requirements")}>Sửa yêu cầu bắt buộc</button>
+        </div>
+      </section>
         <section className="tech-compare-panel" aria-label="Đối chiếu công nghệ và lộ trình">
+          {referenceProject && <>
           <div className="reference-compare-header">
-            <div className="reference-compare-title">
-              <span className="reference-badge">
-                <GitCompareArrows size={15} /> Đối chiếu dự án tương tự
-              </span>
-              <h2>{referenceProject.name}</h2>
-              <p>
-                {referenceProject.authorGroup}
-                {referenceProject.courseName ? ` · ${referenceProject.courseName}` : ""} ·{" "}
-                {referenceProject.projectType} · Thời gian: {referenceProject.expectedDuration}
-              </p>
-              {matchReasons.length > 0 && (
-                <div className="match-reason-row">
-                  {matchReasons.map((reason) => (
-                    <span className="match-reason-pill" key={reason}>
-                      {reason}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
+            <span className="reference-badge"><GitCompareArrows size={15} /> Đối chiếu dự án tương tự</span>
             <div className="reference-compare-controls">
               <DropdownSelect
                 value={referenceProject.id}
-                onChange={(nextId) => updateProject(projectId, { referenceProjectId: nextId })}
+                onChange={nextId => { setSuggested(false); updateProject(projectId, { referenceProjectId: nextId }); }}
                 ariaLabel="Đổi dự án tương tự để đối chiếu"
                 size="compact"
-                minMenuWidth={240}
+                searchPlaceholder="Tìm dự án công khai..."
                 options={ranked.map((item) => ({
                   value: item.id,
                   label: item.name,
                 }))}
               />
-              <button
-                type="button"
-                className="button secondary small-btn"
-                onClick={applyReferenceStack}
-              >
-                <Sparkles size={15} /> Dùng bộ công nghệ này
+              <button type="button" className="button primary small-btn"
+                onClick={() => {
+                  updateProject(projectId, { referenceProjectId: undefined });
+                  setSuggested(true);
+                }}>
+                <Sparkles size={15} /> Gợi ý dự án khớp nhất
               </button>
             </div>
           </div>
 
-          <div className="tech-compare-table">
-            <div className="tech-compare-head">
-              <span>Hạng mục</span>
-              <span>Lựa chọn hiện tại của bạn</span>
-              <span>Dự án tương tự ({referenceProject.name})</span>
-            </div>
-            {recommendedGroups.map((group) => (
-              <div className="tech-compare-row" key={group.key}>
-                <strong>{group.label}</strong>
-                <span>{choices[group.key] || "Chưa chọn"}</span>
-                <span>{referenceProject.technologies[group.key] || "Không dùng"}</span>
+          <div className="tech-overview">
+            <aside className="reference-col reference-compare-title project-preview">
+              <div className="preview-heading">
+                <span className="preview-icon"><Layers3 size={21} /></span>
+                <div>
+                  <h2>{referenceProject.name}</h2>
+                  <div className="preview-source">{[referenceProject.authorGroup, referenceProject.courseName].filter(Boolean).join(", ")}</div>
+                </div>
               </div>
-            ))}
+              <p className="preview-objective">{referenceProject.objective || referenceProject.description}</p>
+              <ReferenceProjectInfo project={referenceProject} />
+              <footer className="preview-footer">
+                <span role="status" className={weak ? "preview-weak" : "preview-match"}>
+                  {weak ? <AlertTriangle size={16} /> : <BadgeCheck size={16} />}
+                  {weak ? "Mức khớp thấp. Mẫu này chỉ dùng để đối chiếu." :
+                    suggested ? "Đã chọn dự án khớp nhất" : matchReasons[0] || "Phù hợp với dự án"}
+                </span>
+              </footer>
+            </aside>
+            <div className="tech-compare-table">
+              <div className="tech-compare-head">
+                <span>Hạng mục</span>
+                <span>Lựa chọn hiện tại của bạn</span>
+                <span>Dự án tương tự</span>
+              </div>
+              {recommendedGroups.map((group) => (
+                <div className="tech-compare-row" key={group.key}>
+                  <strong>{group.label}</strong>
+                  <span>{choices[group.key] || "Chưa chọn"}</span>
+                  <span>{referenceProject.technologies[group.key] || "Không dùng"}
+                    {choices[group.key] && choices[group.key] !== referenceProject.technologies[group.key] && <b> (khác lựa chọn)</b>}
+                  </span>
+                </div>
+              ))}
+              <div className="stack-actions">
+                {weak ? <small>Mẫu này không ảnh hưởng đến gợi ý công nghệ và kế hoạch.</small> :
+                  recommendedGroups.some(group => choices[group.key] && choices[group.key] !== referenceProject.technologies[group.key]) &&
+                    <small>Áp dụng sẽ thay các lựa chọn hiện tại.</small>}
+                <button type="button" className="button secondary small-btn" disabled={weak} onClick={applyReferenceStack}>
+                  <Layers3 size={15} /> Dùng bộ công nghệ này
+                </button>
+              </div>
+            </div>
           </div>
 
           {referenceProject.technologies.note && (
@@ -179,72 +230,84 @@ export function TechnologyPage({ projectId }: { projectId: string }) {
             </p>
           )}
 
-          <div className="roadmap-suggest-box">
-            <div className="roadmap-suggest-head">
-              <Compass size={17} />
-              <strong>Lộ trình &amp; Các bước bắt đầu đề xuất</strong>
-            </div>
-            <ol className="roadmap-list compact">
-              {roadmapSteps.map((step) => (
-                <li key={step}>{step}</li>
-              ))}
+          </>}
+          <section className="tech-roadmap" aria-labelledby="roadmap-title">
+            <h2 id="roadmap-title">Lộ trình đề xuất</h2>
+            <ol className="plan-phases">
+              {roadmapSteps.map((step, index) => {
+                const phase = phases[index];
+                const Icon = phase?.icon ?? Layers3;
+                return (
+                  <li key={index}>
+                    <div className="phase-art" aria-hidden="true">
+                      <Icon size={26} strokeWidth={1.8} />
+                      <span>{String(index + 1).padStart(2, "0")}</span>
+                    </div>
+                    <h3>{phase?.title ?? "Bước " + (index + 1)}</h3>
+                    <p>{step.replace(/^Bước \d+\s*-\s*/, "")}</p>
+                  </li>
+                );
+              })}
             </ol>
-          </div>
+          </section>
 
-          <div className="first-week-box">
-            <div className="first-week-head">
-              <div>
-                <strong>
-                  <ListChecks size={17} /> Đề xuất các việc nhỏ cho tuần đầu ({firstWeekTasks.length} việc)
-                </strong>
-                <p>Chia nhỏ lộ trình thành đầu việc cụ thể, có người phụ trách và hạn dự kiến.</p>
-              </div>
+          <section className="plan-preview">
+            <h2><ListChecks size={19} /> Kế hoạch tuần đầu <span className="preview-count">Chọn {selectedTasks.length}/{firstWeekTasks.length} việc</span></h2>
+            {!firstWeekTasks.length && <p>Kế hoạch đã có đủ các việc được gợi ý.</p>}
+            {firstWeekTasks.map(task => (
+              <article className="week-proposal" key={task.id}>
+                <div>
+                  <h3><label>
+                    <input type="checkbox" checked={!excluded.includes(task.title)}
+                      onChange={() => setExcluded(prev => prev.includes(task.title)
+                        ? prev.filter(title => title !== task.title) : [...prev, task.title])} />
+                    {task.title}
+                  </label></h3>
+                  <small>{task.suggestionSource}</small>
+                  <p>{task.acceptanceCriteria}</p>
+                </div>
+                <span><UserRound size={15} /> {task.assigneeName || "Chưa phân công"}</span>
+                <span><CalendarDays size={15} /> {task.dueDate ? task.dueDate.split("-").reverse().join("/") : "Chưa đặt hạn"}</span>
+              </article>
+            ))}
+            <footer className="plan-apply">
+              {missingChoices.length > 0 ? (
+                <a href="#technology-options">Chọn {missingChoices.map(key => key === "frontend" ? "Frontend" : "Hosting").join(" và ")} để tiếp tục</a>
+              ) : (
+                <span>{project.tasks.length ? "Các công việc đã tạo sẽ được giữ nguyên." : "Bạn có thể đổi người phụ trách và hạn ở bước Kế hoạch."}</span>
+              )}
               <button
                 type="button"
                 className="button primary small-btn"
-                disabled={!choices.frontend || !choices.hosting}
+                disabled={missingChoices.length > 0}
                 onClick={() => {
                   updateProject(projectId, {
                     technologies: choices,
-                    referenceProjectId: referenceProject?.id,
-                    tasks: firstWeekTasks,
+                    deferred: { ...project.deferred, S04: false },
+                    tasks: [...project.tasks, ...selectedTasks],
                     currentScreen: "S05",
                   });
                   navigate(`/projects/${projectId}/planning`);
                 }}
               >
-                <Sparkles size={14} /> Áp dụng sang Kế hoạch
+                {selectedTasks.length ? "Thêm " + selectedTasks.length + " việc vào Kế hoạch" : "Mở Kế hoạch"} <ArrowRight size={15} />
               </button>
-            </div>
-            <div className="first-week-grid">
-              {firstWeekTasks.map((task) => (
-                <article className="first-week-item" key={task.id}>
-                  <strong>{task.title}</strong>
-                  <div className="first-week-meta">
-                    <span>
-                      <UserRound size={12} /> {task.assigneeName || "Chưa phân công"}
-                    </span>
-                    {task.dueDate && (
-                      <span>
-                        <Clock3 size={12} /> {new Date(`${task.dueDate}T00:00:00`).toLocaleDateString("vi-VN")}
-                      </span>
-                    )}
-                  </div>
-                  <small>{task.acceptanceCriteria}</small>
-                </article>
-              ))}
-            </div>
-          </div>
+            </footer>
+          </section>
         </section>
-      )}
 
       <p className="selected-technology">
-        <strong>Đã chọn:</strong> {selectedSummary || "Chưa có lựa chọn"}
+        <strong>Đã chọn:</strong>
+        {selectedGroups.length ? selectedGroups.map(group => (
+          <span key={group.key}>{group.label}: {choices[group.key]}</span>
+        )) : "Chưa có lựa chọn"}
       </p>
 
-      <div className="technology-groups">
+      <div className="technology-groups" id="technology-options">
         {recommendedGroups.map((group) => {
           const Icon = groupIcons[group.key];
+          const current = choices[group.key];
+          const custom = current && !group.options.some(option => option.name === current) ? current : "";
           return (
             <section className="technology-group" key={group.key}>
               <header>
@@ -263,6 +326,7 @@ export function TechnologyPage({ projectId }: { projectId: string }) {
                       className={`technology-card ${selected ? "selected" : ""}`}
                       type="button"
                       key={option.name}
+                      aria-pressed={selected}
                       onClick={() => saveChoices({ ...choices, [group.key]: option.name })}
                     >
                       <span className="radio-visual">{selected && <Check size={14} />}</span>
@@ -270,11 +334,33 @@ export function TechnologyPage({ projectId }: { projectId: string }) {
                         <strong>{option.name}</strong>
                         {option.recommended && <small>Đề xuất</small>}
                         <p>{option.detail}</p>
-                        <em>Mức phù hợp: {option.suitability}</em>
+                        <em>{option.priorityScore} điểm<br />{option.suitability}</em>
                       </div>
                     </button>
                   );
                 })}
+                <form
+                  key={current || "empty"}
+                  className={`technology-card custom-tech ${custom ? "selected" : ""}`}
+                  onSubmit={event => {
+                    event.preventDefault();
+                    const name = String(new FormData(event.currentTarget).get("technology")).trim();
+                    if (!name) return;
+                    const preset = group.options.find(option => option.name.toLowerCase() === name.toLowerCase());
+                    saveChoices({ ...choices, [group.key]: preset?.name ?? name });
+                  }}
+                >
+                  <label htmlFor={`custom-${group.key}`}>
+                    <span className="radio-visual">{custom && <Check size={14} />}</span>
+                    <strong>{group.label} khác{custom && ` - Đã chọn ${custom}`}</strong>
+                  </label>
+                  <div>
+                    <input id={`custom-${group.key}`} name="technology" required pattern=".*\S.*"
+                      defaultValue={custom} placeholder={`Ví dụ: ${customExamples[group.key]}`} />
+                    <button type="submit">{custom ? "Cập nhật" : "Chọn"}</button>
+                  </div>
+                  {custom && <small>Công nghệ tự nhập chưa được chấm điểm.</small>}
+                </form>
               </div>
             </section>
           );

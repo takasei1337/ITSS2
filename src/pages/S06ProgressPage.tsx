@@ -1,5 +1,8 @@
 import {
   AlertCircle,
+  CalendarDays,
+  BellRing,
+  CircleDashed,
   CheckCircle2,
   CheckSquare,
   ChevronDown,
@@ -9,21 +12,32 @@ import {
   ListOrdered,
   MessageCircleHeart,
   Search,
-  SlidersHorizontal,
   UserRound,
   UsersRound,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { DropdownSelect, PageHeading } from "../components/UI";
 import { useApp } from "../store/AppContext";
-import type { Task } from "../types";
-import { calculateTaskProgress, getDefaultTaskGuide } from "../utils/project";
+import type { Task, TaskStatus } from "../types";
+import { calculateTaskProgress, searchText, getDefaultTaskGuide, statusLabels, deadlineNotice, localDay, transitionTask } from "../utils/project";
+
+const statusOptions = (Object.keys(statusLabels) as TaskStatus[]).map(value => ({
+  value, label: statusLabels[value],
+}));
 
 export function ProgressPage({ projectId }: { projectId: string }) {
   const { state, updateProject, setReturnTo } = useApp();
   const project = state.projects.find((item) => item.id === projectId)!;
-  const [tasks, setTasks] = useState<Task[]>(project.tasks);
+  const tasks = project.tasks;
+  const [status, setStatus] = useState("");
+  const [blockedOnly, setBlockedOnly] = useState(false);
+  const [undo, setUndo] = useState<{ before: Task; message: string } | null>(null);
+  useEffect(() => {
+    if (!undo) return;
+    const timer = window.setTimeout(() => setUndo(null), 8000);
+    return () => window.clearTimeout(timer);
+  }, [undo]);
   const [query, setQuery] = useState("");
   const [assignee, setAssignee] = useState("all");
   const [expandedTaskIds, setExpandedTaskIds] = useState<string[]>(() => {
@@ -32,41 +46,54 @@ export function ProgressPage({ projectId }: { projectId: string }) {
   });
   const navigate = useNavigate();
 
-  const visibleTasks = useMemo(
-    () =>
-      tasks.filter(
-        (task) =>
-          task.title.toLowerCase().includes(query.toLowerCase()) &&
-          (assignee === "all" || task.assigneeName === assignee)
-      ),
-    [tasks, query, assignee]
+  const visibleTasks = tasks.filter(task =>
+    searchText(task.title).includes(searchText(query)) &&
+    (assignee === "all" || (task.assigneeName ? "name:" + task.assigneeName : "none") === assignee) &&
+    (!status || task.status === status) &&
+    (!blockedOnly || task.blocked)
   );
 
+  const [today, setToday] = useState(localDay);
+  useEffect(() => {
+    let timer: number;
+    const refresh = () => {
+      window.clearTimeout(timer);
+      const now = new Date();
+      setToday(localDay(now));
+      timer = window.setTimeout(refresh, new Date(now).setHours(24, 0, 0, 0) - now.getTime() + 50);
+    };
+    refresh();
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
+  const reminders = tasks.flatMap(task => {
+    const notice = deadlineNotice(task, today);
+    return notice && notice.days <= 2 ? [{ task, ...notice }] : [];
+  }).sort((a, b) => a.days - b.days);
   const progress = calculateTaskProgress(tasks);
   const done = tasks.filter((task) => task.status === "done").length;
   const assignees = [...new Set(tasks.map((task) => task.assigneeName).filter(Boolean))] as string[];
 
-  const saveTasks = (next: Task[]) => {
-    const nextProgress = calculateTaskProgress(next);
-    setTasks(next);
-    updateProject(projectId, {
-      tasks: next,
-      status: next.some((task) => task.blocked)
-        ? "blocked"
-        : nextProgress === 100
-          ? "review"
-          : "in_progress",
-    });
+  const changeTask = (task: Task, nextStatus: TaskStatus, blocked = task.blocked) => {
+    const next = transitionTask(task, nextStatus, blocked);
+    updateProject(projectId, { tasks: tasks.map(item => item.id === task.id ? next : item) });
+    const action = task.status !== nextStatus ? statusLabels[nextStatus]
+      : blocked ? "Đã báo vướng mắc ở việc" : "Đã gỡ vướng mắc cho việc";
+    const suffix = task.blocked && nextStatus === "done" ? " và bỏ đánh dấu vướng mắc" : "";
+    setUndo({ before: task, message: action + " “" + task.title + "”" + suffix });
   };
 
-  const toggleTask = (id: string, completed: boolean) =>
-    saveTasks(
-      tasks.map((task) =>
-        task.id === id
-          ? { ...task, status: completed ? "done" : "todo", blocked: completed ? false : task.blocked }
-          : task
-      )
-    );
+  const undoChange = () => {
+    if (!undo) return;
+    const { id, status, blocked, previousStatus } = undo.before;
+    updateProject(projectId, {
+      tasks: tasks.map(task => task.id === id ? { ...task, status, blocked, previousStatus } : task),
+    });
+    setUndo(null);
+  };
 
   const toggleDetails = (id: string) => {
     setExpandedTaskIds((prev) =>
@@ -82,72 +109,53 @@ export function ProgressPage({ projectId }: { projectId: string }) {
   return (
     <>
       <PageHeading
-        title="Dự án đang tiến triển thế nào?"
+        title="Tiến độ dự án"
         actions={
-          <div className="heading-actions">
+          <div className="support-cta-row">
+            <button className="anonymous-help-cta" type="button" onClick={openAnonymous}>
+              <MessageCircleHeart size={18} /> Chia sẻ ẩn danh
+            </button>
             <button
-              className="button secondary small-btn"
+              className="team-discuss-cta"
               type="button"
-              onClick={() => navigate(`/projects/${projectId}/setup`)}
+              onClick={() => {
+                setReturnTo(`/projects/${projectId}/progress`);
+                navigate(`/support/anonymous/team?projectId=${encodeURIComponent(projectId)}`);
+              }}
             >
-              <SlidersHorizontal size={16} /> Điều chỉnh dự án
+              <UsersRound size={18} /> Trao đổi nhóm
             </button>
           </div>
         }
       />
 
-      <section className="progress-overview">
-        <div
-          className="progress-ring"
-          style={{ "--progress": `${progress * 3.6}deg` } as React.CSSProperties}
-        >
-          <span>
-            <strong>{progress}%</strong>
-            <small>hoàn thành</small>
-          </span>
+      <section className="progress-overview" aria-label="Tổng quan tiến độ">
+        <div className="progress-meter">
+          <h2>Tiến độ tổng thể <strong>{progress}%</strong></h2>
+          <progress aria-label="Tỷ lệ hoàn thành" value={progress} max={100} />
         </div>
         <div className="progress-stats">
-          <div>
-            <strong>
-              {done}/{tasks.length}
-            </strong>
-            <span>Task hoàn thành</span>
-          </div>
-          <div>
-            <strong>{tasks.length - done}</strong>
-            <span>Task còn lại</span>
-          </div>
-          <div>
-            <strong>{tasks.filter((task) => task.blocked).length}</strong>
-            <span>Đang bị chặn</span>
-          </div>
-        </div>
-        <div className="progress-copy">
-          <h2>
-            {progress < 40
-              ? "Dự án đang ở giai đoạn đầu"
-              : progress < 80
-                ? "Bạn đang đi đúng hướng"
-                : "Dự án gần hoàn thành"}
-          </h2>
+          <div><CheckCircle2 /><strong>{done}</strong><span>Hoàn thành</span></div>
+          <div><CircleDashed /><strong>{tasks.length - done}</strong><span>Còn lại</span></div>
+          <div><AlertCircle /><strong>{tasks.filter(task => task.blocked).length}</strong><span>Có vướng mắc</span></div>
         </div>
       </section>
 
-      <div className="support-cta-row">
-        <button className="anonymous-help-cta" type="button" onClick={openAnonymous}>
-          <MessageCircleHeart /> Đang gặp khó khăn / mất phương hướng? Chia sẻ ẩn danh <span>→</span>
-        </button>
-        <button
-          className="team-discuss-cta"
-          type="button"
-          onClick={() => {
-            setReturnTo(`/projects/${projectId}/progress`);
-            navigate(`/support/anonymous/team?projectId=${encodeURIComponent(projectId)}`);
-          }}
-        >
-          <UsersRound size={18} /> Trao đổi nhóm
-        </button>
-      </div>
+      {reminders.length > 0 && (
+        <details open className="due-list">
+          <summary><BellRing size={18} />Công việc cần chú ý <b>{reminders.length}</b><ChevronDown size={18} /></summary>
+          {reminders.map(({ task, tone, label }) => (
+            <div key={task.id}>
+              <strong className={"due-" + tone}><Clock3 size={14} />{label}</strong>
+              <span>{task.title}</span>
+              <small><UserRound size={15} />{task.assigneeName || "Chưa phân công"}</small>
+              <button type="button" onClick={() => navigate("/projects/" + projectId + "/planning?task=" + encodeURIComponent(task.id) + "&edit=due")}>
+                <CalendarDays size={15} /> Sửa hạn
+              </button>
+            </div>
+          ))}
+        </details>
+      )}
 
       <section className="board-toolbar">
         <label className="search-field">
@@ -155,6 +163,7 @@ export function ProgressPage({ projectId }: { projectId: string }) {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            aria-label="Tìm công việc"
             placeholder="Tìm công việc..."
           />
         </label>
@@ -165,13 +174,44 @@ export function ProgressPage({ projectId }: { projectId: string }) {
           icon={<Filter size={16} />}
           options={[
             { value: "all", label: "Tất cả người phụ trách" },
-            ...assignees.map((name) => ({ value: name, label: name })),
+            { value: "none", label: "Chưa phân công" },
+            ...assignees.map((name) => ({ value: "name:" + name, label: name })),
           ]}
         />
+        <DropdownSelect
+          ariaLabel="Lọc theo trạng thái"
+          value={status}
+          onChange={setStatus}
+          options={[{ value: "", label: "Tất cả trạng thái" }, ...statusOptions]}
+        />
       </section>
-
+      <div className="progress-filters">
+        <label><input type="checkbox" checked={blockedOnly}
+          onChange={event => setBlockedOnly(event.target.checked)} /> Chỉ hiện việc đang gặp vướng mắc</label>
+        <span aria-live="polite">{visibleTasks.length}/{tasks.length} công việc</span>
+        {(query || assignee !== "all" || status || blockedOnly) && (
+          <button type="button" className="task-guide-toggle" onClick={() => {
+            setQuery("");
+            setAssignee("all");
+            setStatus("");
+            setBlockedOnly(false);
+          }}>Xóa bộ lọc</button>
+        )}
+      </div>
+      {undo && (
+        <div className="progress-undo" role="status">
+          <span>{undo.message}</span>
+          <button type="button" className="task-guide-toggle" onClick={undoChange}>Hoàn tác</button>
+        </div>
+      )}
       <section className="progress-task-list">
+        {!tasks.length ? (
+          <button type="button" className="button secondary" onClick={() => navigate("/projects/" + projectId + "/planning")}>
+            Tạo công việc trong Kế hoạch
+          </button>
+        ) : !visibleTasks.length && <p>Không có công việc phù hợp với bộ lọc.</p>}
         {visibleTasks.map((task) => {
+          const notice = deadlineNotice(task, today);
           const isDone = task.status === "done";
           const expanded = expandedTaskIds.includes(task.id);
           const fallbackGuide = getDefaultTaskGuide(task.title, task.requirementId);
@@ -182,15 +222,18 @@ export function ProgressPage({ projectId }: { projectId: string }) {
           return (
             <article className={`progress-task-card ${isDone ? "completed" : ""}`} key={task.id}>
               <div className="progress-task-row">
-                <label className="progress-task-label">
-                  <input
-                    type="checkbox"
-                    checked={isDone}
-                    onChange={(event) => toggleTask(task.id, event.target.checked)}
-                  />
-                  <span className="progress-task-check">
-                    <CheckCircle2 />
-                  </span>
+                <div className="progress-task-label">
+                  <label className="progress-check-control">
+                    <input
+                      type="checkbox"
+                      checked={isDone}
+                      aria-label={"Hoàn thành " + task.title}
+                      onChange={event => changeTask(task, event.target.checked ? "done" : task.previousStatus ?? "todo")}
+                    />
+                    <span className="progress-task-check">
+                      <CheckCircle2 />
+                    </span>
+                  </label>
                   <span className="progress-task-copy">
                     <strong>
                       {task.title}
@@ -198,6 +241,7 @@ export function ProgressPage({ projectId }: { projectId: string }) {
                     </strong>
                     <small>
                       <UserRound size={14} /> {task.assigneeName || "Chưa phân công"}
+                      {notice && <b className={"due-" + notice.tone}>{notice.label}</b>}
                       {task.dueDate && (
                         <>
                           <Clock3 size={14} /> {new Date(`${task.dueDate}T00:00:00`).toLocaleDateString("vi-VN")}
@@ -205,12 +249,30 @@ export function ProgressPage({ projectId }: { projectId: string }) {
                       )}
                     </small>
                   </span>
-                </label>
+                </div>
 
                 <div className="progress-task-right">
+                  <DropdownSelect<TaskStatus>
+                    className={"state-" + task.status}
+                    size="compact"
+                    ariaLabel={"Trạng thái " + task.title}
+                    value={task.status}
+                    onChange={next => changeTask(task, next)}
+                    options={statusOptions}
+                  />
+                  {!isDone && (
+                    <button type="button" className="task-guide-toggle"
+                      onClick={() => changeTask(task, task.status, !task.blocked)}>
+                      {task.blocked ? "Đã gỡ vướng mắc" : "Báo vướng mắc"}
+                    </button>
+                  )}
+                  <button type="button" className="task-guide-toggle"
+                    onClick={() => navigate("/projects/" + projectId + "/planning?task=" + encodeURIComponent(task.id))}>
+                    Chỉnh sửa
+                  </button>
                   {task.blocked && (
                     <span className="blocked-label">
-                      <AlertCircle size={13} /> Bị chặn
+                      <AlertCircle size={13} /> Đang gặp vướng mắc
                     </span>
                   )}
                   <button

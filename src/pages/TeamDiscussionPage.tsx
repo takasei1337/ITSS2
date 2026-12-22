@@ -1,40 +1,32 @@
 import {
-  ArrowLeft,
   Check,
   EyeOff,
   Filter,
   Heart,
   MessageCircleMore,
+  Plus,
   Send,
   ShieldCheck,
-  Sparkles,
   Trash2,
   UsersRound,
 } from "lucide-react";
-import { useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useMemo, useRef, useState } from "react";
+import { POSTS_PER_PAGE, PostPagination } from "../components/PostPagination";
+import { useSearchParams } from "react-router-dom";
 import { DropdownSelect, EmptyState, FieldError, PageHeading } from "../components/UI";
-import { normalizeMoodLabel } from "../data/mockResponses";
 import { useApp } from "../store/AppContext";
-import type { AnonymousPost, TeamDiscussionPost } from "../types";
-
-const desiredLabels: Record<AnonymousPost["desiredResponse"], string> = {
-  listen: "Chỉ cần được lắng nghe",
-  encourage: "Muốn nhận lời động viên",
-  perspective: "Muốn nghe góc nhìn khác",
-  action: "Muốn nhận gợi ý hành động",
-};
+import type { TeamDiscussionPost } from "../types";
 
 export function TeamDiscussionPage() {
   const {
     state,
     currentProject,
-    sharePostToTeam,
+    createTeamPost,
+    restoreTeamPost,
     unsharePostFromTeam,
     addTeamComment,
     toggleTeamCommentHelpful,
   } = useApp();
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialProjectId = searchParams.get("projectId") ?? "";
 
@@ -43,11 +35,27 @@ export function TeamDiscussionPage() {
       ? initialProjectId
       : "all"
   );
+  const [draft, setDraft] = useState<{ projectId: string; content: string } | null>(null);
+  const hiddenPosts = (state.teamDiscussions ?? []).filter(post =>
+    post.isOwn && post.hiddenFromTeam &&
+    (projectFilter === "all" || post.projectId === projectFilter));
+  const createButton = (
+    <button
+      className="button support"
+      type="button"
+      onClick={() => setDraft({ projectId: projectFilter === "all" ? "" : projectFilter, content: "" })}
+    >
+      <Plus size={17} /> Tạo chia sẻ mới
+    </button>
+  );
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [commentErrors, setCommentErrors] = useState<Record<string, string>>({});
   const [commenterNames, setCommenterNames] = useState<Record<string, string>>({});
 
-  const discussions = state.teamDiscussions ?? [];
+  const discussions = useMemo(
+    () => (state.teamDiscussions ?? []).filter(item => !item.hiddenFromTeam),
+    [state.teamDiscussions]
+  );
 
   const filterOptions = useMemo(() => {
     const options = [
@@ -64,6 +72,16 @@ export function TeamDiscussionPage() {
     if (projectFilter === "all") return discussions;
     return discussions.filter((item) => item.projectId === projectFilter);
   }, [discussions, projectFilter]);
+
+  const listRef = useRef<HTMLElement>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageCount = Math.ceil(visibleDiscussions.length / POSTS_PER_PAGE);
+  const page = Math.min(currentPage, Math.max(1, pageCount));
+  const start = (page - 1) * POSTS_PER_PAGE;
+  const selectProject = (id: string) => {
+    setProjectFilter(id);
+    setCurrentPage(1);
+  };
 
   const getMemberOptionsForPost = (post: TeamDiscussionPost) => {
     const targetProject = post.projectId
@@ -83,12 +101,6 @@ export function TeamDiscussionPage() {
     return unique.map((name) => ({ value: name, label: name }));
   };
 
-  const currentPost = state.anonymousPost;
-  const currentPostShared = currentPost
-    ? discussions.some((item) => item.sourcePostId === currentPost.id) ||
-      Boolean(currentPost.shareWithTeam)
-    : false;
-
   const submitComment = (discussionId: string) => {
     const text = (commentDrafts[discussionId] ?? "").trim();
     if (!text) {
@@ -104,22 +116,13 @@ export function TeamDiscussionPage() {
     setCommentErrors((prev) => ({ ...prev, [discussionId]: "" }));
   };
 
-  const returnsToProgress = state.returnTo.includes("/progress");
+
 
   return (
     <main className="support-page">
       <div className="support-container">
         <PageHeading
-          title="Cùng nhóm vượt qua"
-          actions={
-            <button
-              className="button ghost small-btn"
-              type="button"
-              onClick={() => navigate("/support/anonymous")}
-            >
-              <ArrowLeft size={16} /> Quay lại chia sẻ ẩn danh
-            </button>
-          }
+          title="Trao đổi nhóm"
         />
 
         <section className="privacy-card">
@@ -127,53 +130,72 @@ export function TeamDiscussionPage() {
             <EyeOff />
           </span>
           <div>
-            <h2>Chia sẻ ẩn danh, không bắt buộc lộ tên</h2>
+            <h2>Trao đổi ẩn danh trong dự án</h2>
             <p>
-              Mọi bài đăng được chia sẻ vào đây chỉ hiển thị dưới tên <strong>“Thành viên ẩn danh”</strong>. Bạn có thể lọc theo dự án hoặc ngừng chia sẻ bất kỳ lúc nào.
+              Bài viết mới chỉ xuất hiện trong nhóm của dự án bạn chọn, dưới tên <strong>Thành viên ẩn danh</strong>.
             </p>
           </div>
           <ShieldCheck />
         </section>
 
-        {currentPost && !currentPostShared && (
-          <section className="team-share-prompt" aria-label="Tùy chọn chia sẻ bài vừa đăng lên nhóm">
-            <div>
-              <strong>Bạn có muốn mở chia sẻ gần nhất để nhóm cùng góp ý?</strong>
-              <p>
-                {currentPost.topic}
-                {currentPost.projectName ? ` · Dự án: ${currentPost.projectName}` : ""}
-                {currentPost.relatedTaskTitle ? ` · Task: ${currentPost.relatedTaskTitle}` : ""} — “
-                {currentPost.content.length > 100
-                  ? `${currentPost.content.slice(0, 100)}...`
-                  : currentPost.content}
-                ”
-              </p>
-            </div>
-            <button
-              className="button support"
-              type="button"
-              onClick={() => sharePostToTeam(currentPost)}
-            >
-              <UsersRound size={16} /> Chia sẻ ẩn danh lên nhóm
-            </button>
-          </section>
-        )}
-
         <div className="team-filter-bar">
-          <span>Hiển thị {visibleDiscussions.length} bài trao đổi</span>
+          <span>{visibleDiscussions.length} bài trao đổi</span>
           <DropdownSelect
             value={projectFilter}
-            onChange={setProjectFilter}
+            onChange={selectProject}
             options={filterOptions}
             ariaLabel="Lọc trao đổi theo dự án"
+            searchPlaceholder="Tìm dự án..."
             icon={<Filter size={16} />}
-            minMenuWidth={240}
           />
+          {!draft && createButton}
         </div>
 
+        {draft && (
+          <form className="team-discussion-card team-compose" onSubmit={event => {
+            event.preventDefault();
+            if (!draft.projectId || !draft.content.trim()) return;
+            createTeamPost(draft.projectId, draft.content);
+            selectProject(draft.projectId);
+            setDraft(null);
+          }}>
+            <h2>Tạo chia sẻ mới</h2>
+            {state.projects.length ? (
+              <div className="form-field">
+                <span>Dự án</span>
+                <DropdownSelect fullWidth ariaLabel="Dự án nhận bài viết"
+                  searchPlaceholder="Tìm dự án..." placeholder="Chọn dự án"
+                  options={filterOptions.slice(1)} value={draft.projectId}
+                  onChange={projectId => setDraft({ ...draft, projectId })} />
+              </div>
+            ) : <p>Bạn cần tạo dự án trước khi đăng bài trong nhóm.</p>}
+            <label className="form-field">Nội dung trao đổi
+              <textarea rows={4} autoFocus placeholder="Bạn muốn trao đổi gì với nhóm?"
+                value={draft.content} onChange={event => setDraft({ ...draft, content: event.target.value })} />
+            </label>
+            <div className="team-empty-actions">
+              <button type="button" className="button secondary" onClick={() => setDraft(null)}>Hủy</button>
+              <button className="button primary" disabled={!draft.projectId || !draft.content.trim()}>
+                <Send size={16} /> Đăng vào nhóm
+              </button>
+            </div>
+          </form>
+        )}
+        {!!hiddenPosts.length && (
+          <details className="team-discussion-card team-hidden">
+            <summary>Bài đã gỡ khỏi nhóm ({hiddenPosts.length})</summary>
+            {hiddenPosts.map(post => <div key={post.id}>
+              <p className="team-post-content">{post.content}</p>
+              <button type="button" className="button secondary small-btn" onClick={() => restoreTeamPost(post.id)}>
+                Chia sẻ lại
+              </button>
+            </div>)}
+          </details>
+        )}
+
         {visibleDiscussions.length ? (
-          <section className="team-discussion-list" aria-label="Danh sách trao đổi nhóm">
-            {visibleDiscussions.map((post) => {
+          <section ref={listRef} tabIndex={-1} className="team-discussion-list" aria-label="Danh sách trao đổi nhóm">
+            {visibleDiscussions.slice(start, start + POSTS_PER_PAGE).map((post) => {
               const draft = commentDrafts[post.id] ?? "";
               const error = commentErrors[post.id] ?? "";
               const authorChoice = commenterNames[post.id] ?? "Thành viên ẩn danh";
@@ -189,17 +211,8 @@ export function TeamDiscussionPage() {
                       <div>
                         <div className="team-author-title">
                           <strong>{post.authorAlias}</strong>
-                          <span className="team-mood-pill">{normalizeMoodLabel(post.topic)}</span>
-                          {post.projectName && (
-                            <span className="team-project-pill">{post.projectName}</span>
-                          )}
-                          {post.relatedTaskTitle && (
-                            <span className="team-task-pill">Việc: {post.relatedTaskTitle}</span>
-                          )}
                         </div>
-                        <small>
-                          {post.createdAt} · {desiredLabels[post.desiredResponse]}
-                        </small>
+                        <small>{post.createdAt}</small>
                       </div>
                     </div>
 
@@ -207,7 +220,7 @@ export function TeamDiscussionPage() {
                       <button
                         type="button"
                         className="team-unshare-btn"
-                        onClick={() => unsharePostFromTeam(post.sourcePostId ?? post.id)}
+                        onClick={() => unsharePostFromTeam(post.id)}
                       >
                         <Trash2 size={14} /> Ngừng chia sẻ
                       </button>
@@ -286,34 +299,30 @@ export function TeamDiscussionPage() {
                 </article>
               );
             })}
+            <PostPagination page={page} pageCount={pageCount} onChange={next => {
+              setCurrentPage(next);
+              listRef.current?.focus({ preventScroll: true });
+              listRef.current?.scrollIntoView({ block: "start" });
+            }} />
           </section>
         ) : (
-          <EmptyState
+          !draft && <EmptyState
             icon={<UsersRound />}
             title="Chưa có bài chia sẻ nào cho bộ lọc này"
             description={
               projectFilter === "all"
-                ? "Khi chia sẻ ẩn danh, bạn có thể tùy chọn mở bài viết để nhận góp ý từ các thành viên trong nhóm."
+                ? "Tạo chia sẻ mới và chọn dự án để bắt đầu trao đổi với nhóm."
                 : "Dự án này chưa có bài trao đổi ẩn danh nào. Bạn có thể chuyển sang xem tất cả dự án hoặc tạo chia sẻ mới."
             }
             action={
-              projectFilter !== "all" ? (
-                <button
-                  className="button secondary"
-                  type="button"
-                  onClick={() => setProjectFilter("all")}
-                >
-                  Xem tất cả dự án
-                </button>
-              ) : (
-                <button
-                  className="button support"
-                  type="button"
-                  onClick={() => navigate("/support/anonymous")}
-                >
-                  Tạo chia sẻ ẩn danh
-                </button>
-              )
+              <div className="team-empty-actions">
+                {projectFilter !== "all" && (
+                  <button className="button secondary" type="button" onClick={() => selectProject("all")}>
+                    Xem tất cả dự án
+                  </button>
+                )}
+                {createButton}
+              </div>
             }
           />
         )}

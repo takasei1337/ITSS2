@@ -20,8 +20,10 @@ export type Task = {
   acceptanceCriteria?: string;
   beginnerTip?: string;
   weekLabel?: string;
+  suggestionSource?: string;
   assigneeName?: string;
   status: TaskStatus;
+  previousStatus?: Exclude<TaskStatus, "done">;
   priority: "low" | "medium" | "high";
   dueDate?: string;
   blocked?: boolean;
@@ -55,6 +57,9 @@ export type Project = {
   expectedDuration: string;
   knownSkills: string[];
   knownSkillsNote?: string;
+  memberSkills?: string;
+  deferred?: Partial<Record<"S03" | "S04", boolean>>;
+  requirementDraft?: Pick<Requirement, "title" | "priority">;
   referenceProjectId?: string;
   assigneeNames: string;
   targetDate?: string;
@@ -86,6 +91,7 @@ export type AnonymousPost = {
   desiredResponse: "listen" | "encourage" | "perspective" | "action";
   relatedTaskTitle?: string;
   shareWithTeam?: boolean;
+  removedFromTeam?: boolean;
   createdAt: string;
 };
 
@@ -138,12 +144,13 @@ export type TeamDiscussionPost = {
   projectId?: string;
   projectName?: string;
   authorAlias: string;
-  topic: string;
+  topic?: string;
   content: string;
-  desiredResponse: AnonymousPost["desiredResponse"];
+  desiredResponse?: AnonymousPost["desiredResponse"];
   relatedTaskTitle?: string;
   createdAt: string;
   isOwn?: boolean;
+  hiddenFromTeam?: boolean;
   comments: TeamComment[];
 };
 

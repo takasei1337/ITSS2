@@ -1,5 +1,4 @@
 import {
-  ArrowLeft,
   ArrowRight,
   Check,
   Flag,
@@ -9,13 +8,11 @@ import {
   UsersRound,
 } from "lucide-react";
 import { useEffect, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeading } from "../components/UI";
 import {
-  createMockResponses,
   DESIRED_TO_RESPONSE_TYPE,
   findSimilarExperiences,
-  MOOD_OPTIONS,
   normalizeMoodLabel,
 } from "../data/mockResponses";
 import { useApp } from "../store/AppContext";
@@ -36,33 +33,15 @@ const desiredLabels: Record<AnonymousPost["desiredResponse"], string> = {
 };
 
 export function EmpathyResponsesPage() {
-  const {
-    state,
-    setAnonymousPost,
-    setResponses,
-    updateResponse,
-  } = useApp();
+  const { state, updateResponse } = useApp();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    if (!state.anonymousPost) {
-      const post: AnonymousPost = {
-        id: "sample-post",
-        topic: MOOD_OPTIONS[0],
-        content:
-          "Mình đang cố hoàn thành dự án nhưng càng làm càng thấy có quá nhiều việc. Mình không biết nên bỏ bớt phần nào và bắt đầu từ đâu.",
-        desiredResponse: "perspective",
-        createdAt: new Date().toISOString(),
-      };
-      setAnonymousPost(post);
-      setResponses(createMockResponses(post));
-    } else if (!state.responses.length || state.responses[0]?.postId !== state.anonymousPost.id) {
-      setResponses(createMockResponses(state.anonymousPost));
-    }
-  }, []);
-
-  const post = state.anonymousPost;
-  const responses = state.responses.filter((response) => !response.reported);
+  const [params] = useSearchParams();
+  const postId = params.get("postId") ?? state.anonymousPost?.id;
+  const post = state.anonymousPosts?.find(item => item.id === postId);
+  const skipId = params.get("switch");
+  const responses = state.responses.filter(response => response.postId === postId && !response.reported);
+  const previous = responses.findIndex(response => response.id === skipId);
+  if (previous >= 0) responses.push(...responses.splice(0, previous + 1));
   const firstResponse = responses[0];
   const preferredType = post ? DESIRED_TO_RESPONSE_TYPE[post.desiredResponse] : undefined;
 
@@ -71,30 +50,28 @@ export function EmpathyResponsesPage() {
     [post]
   );
 
+  useEffect(() => {
+    if (!skipId) return;
+    const frame = requestAnimationFrame(() => {
+      const card = document.querySelector<HTMLElement>(".response-card");
+      card?.focus({ preventScroll: true });
+      card?.scrollIntoView({ block: "center" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [skipId]);
+
+  if (!post) return <Navigate replace to="/support/anonymous" />;
   return (
     <main className="support-page">
       <div className="support-container">
         <PageHeading
           title="Bạn không cô đơn"
-          actions={
+          actions={firstResponse &&
             <div className="heading-actions">
-              <button
-                className="button ghost small-btn"
-                type="button"
-                onClick={() => navigate("/support/anonymous")}
-              >
-                <ArrowLeft size={16} /> Quay lại chia sẻ ẩn danh
-              </button>
               <button
                 className="button support small-btn"
                 type="button"
-                onClick={() =>
-                  navigate(
-                    firstResponse
-                      ? `/support/anonymous/rating?responseId=${encodeURIComponent(firstResponse.id)}`
-                      : "/support/anonymous/rating"
-                  )
-                }
+                onClick={() => navigate("/support/anonymous/rating?responseId=" + encodeURIComponent(firstResponse.id))}
               >
                 Đánh giá mức độ được thấu hiểu <ArrowRight size={16} />
               </button>
@@ -109,10 +86,10 @@ export function EmpathyResponsesPage() {
             </span>
             <div>
               <small>
-                Chia sẻ của bạn · {normalizeMoodLabel(post.topic)} · {desiredLabels[post.desiredResponse]}
-                {post.projectName ? ` · Dự án: ${post.projectName}` : ""}
-                {post.relatedTaskTitle ? ` · Task: ${post.relatedTaskTitle}` : ""}
+                {normalizeMoodLabel(post.topic)} ({desiredLabels[post.desiredResponse]})
               </small>
+              {post.projectName && <div>Dự án: {post.projectName}</div>}
+              {post.relatedTaskTitle && <div>Công việc: {post.relatedTaskTitle}</div>}
               <p>{post.content}</p>
             </div>
           </section>
@@ -144,19 +121,18 @@ export function EmpathyResponsesPage() {
           </div>
         </div>
 
+        {!responses.length && <p>Không còn phản hồi nào để hiển thị.</p>}
         {responses.length > 0 && (
           <section className="response-list">
             {responses.map((item, idx) => (
-              <article className="response-card" key={item.id}>
+              <article className="response-card" tabIndex={-1} key={item.id}>
                 <header>
                   <span className={`response-avatar avatar-${(idx % 3) + 1}`}>
                     <Sparkles />
                   </span>
                   <div>
-                    <strong>Người đồng hành ẩn danh #{idx + 1}</strong>
-                    <small>
-                      Phù hợp cảm xúc · {typeLabels[item.responseType]}
-                    </small>
+                    <strong>Người đồng hành ẩn danh #{item.id.split("-").at(-1)}</strong>
+                    <small>{typeLabels[item.responseType]}</small>
                   </div>
                   <div className="response-badges-right">
                     {preferredType === item.responseType && (

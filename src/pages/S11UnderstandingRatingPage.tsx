@@ -11,17 +11,17 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeading } from "../components/UI";
 import { useApp } from "../store/AppContext";
 import type { UnderstandingRating } from "../types";
 
 const ratings: Array<{ score: 1 | 2 | 3 | 4 | 5; label: string; icon: ReactNode }> = [
-  { score: 1, label: "1 · Chưa hiểu mình", icon: <Frown size={22} /> },
-  { score: 2, label: "2 · Ít thấu hiểu", icon: <Annoyed size={22} /> },
-  { score: 3, label: "3 · Tạm được", icon: <Meh size={22} /> },
-  { score: 4, label: "4 · Khá thấu hiểu", icon: <Smile size={22} /> },
-  { score: 5, label: "5 · Rất thấu hiểu", icon: <Laugh size={22} /> },
+  { score: 1, label: "Chưa hiểu mình", icon: <Frown size={22} /> },
+  { score: 2, label: "Ít thấu hiểu", icon: <Annoyed size={22} /> },
+  { score: 3, label: "Tạm được", icon: <Meh size={22} /> },
+  { score: 4, label: "Khá thấu hiểu", icon: <Smile size={22} /> },
+  { score: 5, label: "Rất thấu hiểu", icon: <Laugh size={22} /> },
 ];
 
 const typeLabels = {
@@ -32,55 +32,44 @@ const typeLabels = {
 };
 
 export function UnderstandingRatingPage() {
-  const { state, setRating, rateResponse } = useApp();
+  const { state, rateResponse } = useApp();
   const [searchParams] = useSearchParams();
   const responseIdFromUrl = searchParams.get("responseId");
   const navigate = useNavigate();
 
-  const availableResponses = state.responses.filter((item) => !item.reported);
-  const targetResponse =
-    availableResponses.find((item) => item.id === responseIdFromUrl) ??
-    availableResponses.find((item) => item.id === state.rating?.responseId) ??
-    availableResponses[0];
-
-  const existingForTarget = targetResponse?.rating
-    ? targetResponse.rating
-    : state.rating?.responseId === targetResponse?.id
-      ? state.rating
-      : null;
-
+  const targetResponse = state.responses.find(item => !item.reported &&
+    (responseIdFromUrl ? item.id === responseIdFromUrl : item.postId === state.anonymousPost?.id));
+  const existingForTarget = targetResponse?.rating;
+  const hasAlternative = state.responses.some(item => !item.reported &&
+    item.postId === targetResponse?.postId && item.id !== targetResponse?.id);
   const [score, setScore] = useState<UnderstandingRating["score"] | null>(
-    existingForTarget?.score ?? (!targetResponse ? state.rating?.score ?? null : null)
+    existingForTarget?.score ?? null
   );
   const [note, setNote] = useState(
-    existingForTarget?.note ?? (!targetResponse ? state.rating?.note ?? "" : "")
+    existingForTarget?.note ?? ""
   );
 
   useEffect(() => {
-    if (existingForTarget) {
-      setScore(existingForTarget.score);
-      setNote(existingForTarget.note ?? "");
-    }
+    setScore(existingForTarget?.score ?? null);
+    setNote(existingForTarget?.note ?? "");
   }, [targetResponse?.id]);
 
   const returnsToProgress = state.returnTo.includes("/progress");
-  const post = state.anonymousPost;
+  const returnsToPublic = state.returnTo === "/projects/public";
+  if (!targetResponse) return <Navigate replace to="/support/anonymous" />;
+  const responsesPath = "/support/anonymous/responses?postId=" + encodeURIComponent(targetResponse.postId);
 
   const saveScoreAndNote = (value: UnderstandingRating["score"], nextNote: string) => {
     const payload: UnderstandingRating = {
       score: value,
       note: nextNote.trim() || undefined,
       responseId: targetResponse?.id,
-      postId: targetResponse?.postId ?? post?.id,
+      postId: targetResponse.postId,
       responseContent: targetResponse?.content,
       responseType: targetResponse?.responseType,
       ratedAt: new Date().toISOString(),
     };
-    if (targetResponse) {
-      rateResponse(targetResponse.id, payload);
-    } else {
-      setRating(payload);
-    }
+    rateResponse(targetResponse.id, payload);
   };
 
   const selectScore = (value: UnderstandingRating["score"]) => {
@@ -104,7 +93,7 @@ export function UnderstandingRatingPage() {
             <button
               className="button ghost small-btn"
               type="button"
-              onClick={() => navigate("/support/anonymous/responses")}
+              onClick={() => navigate(responsesPath)}
             >
               <ArrowLeft size={16} /> Quay lại phản hồi đồng cảm
             </button>
@@ -116,7 +105,7 @@ export function UnderstandingRatingPage() {
             <div className="rated-target-head">
               <Sparkles size={15} />
               <span>
-                Phản hồi đang đánh giá · {typeLabels[targetResponse.responseType]}
+                Đánh giá phản hồi “{typeLabels[targetResponse.responseType]}”
               </span>
             </div>
             <p>“{targetResponse.content}”</p>
@@ -168,15 +157,11 @@ export function UnderstandingRatingPage() {
           <section className="next-step-card">
             <h2>Bạn muốn làm gì tiếp theo?</h2>
             <div className="next-step-grid">
-              {score <= 2 ? (
+              {score <= 2 && hasAlternative ? (
                 <button
                   type="button"
                   onClick={() =>
-                    navigate(
-                      targetResponse
-                        ? `/support/anonymous/responses?switch=${encodeURIComponent(targetResponse.id)}`
-                        : "/support/anonymous/responses"
-                    )
+                    navigate(responsesPath + "&switch=" + encodeURIComponent(targetResponse.id))
                   }
                 >
                   <MessageCircleMore />
@@ -188,17 +173,17 @@ export function UnderstandingRatingPage() {
               ) : (
                 <button
                   type="button"
-                  onClick={() => navigate(returnsToProgress ? state.returnTo : "/projects")}
+                  onClick={() => navigate(returnsToProgress || returnsToPublic ? state.returnTo : "/projects")}
                 >
                   {returnsToProgress ? <ArrowLeft /> : <FolderKanban />}
                   <span>
                     <strong>
-                      {returnsToProgress ? "Về theo dõi tiến độ" : "Về danh sách dự án"}
+                      {returnsToProgress ? "Về theo dõi tiến độ" : returnsToPublic ? "Về dự án công khai" : "Về dự án của tôi"}
                     </strong>
                     <small>
                       {returnsToProgress
                         ? "Tiếp tục công việc đang làm"
-                        : "Chọn hoặc tạo một dự án"}
+                        : returnsToPublic ? "Tiếp tục tham khảo các dự án" : "Chọn hoặc tạo một dự án"}
                     </small>
                   </span>
                 </button>

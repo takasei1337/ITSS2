@@ -4,10 +4,11 @@ import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { z } from "zod";
-import { AccessibleDateField, DropdownSelect, FieldError, PageHeading } from "../components/UI";
+import { AccessibleDateField, DropdownSelect, FieldError, PageHeading, projectTypeLabel } from "../components/UI";
 import { useApp } from "../store/AppContext";
 import type { Project } from "../types";
-import { KNOWN_SKILL_OPTIONS, suggestedRequirements } from "../utils/project";
+import { ProjectStepper } from "../components/ProjectStepper";
+import { isGitHubRepo, KNOWN_SKILL_OPTIONS } from "../utils/project";
 
 const schema = z.object({
   name: z.string().trim().min(1, "Hãy nhập tên dự án trước nhé.").min(2, "Tên dự án cần có ít nhất 2 ký tự."),
@@ -20,27 +21,28 @@ const schema = z.object({
   expectedDuration: z.string(),
   knownSkills: z.array(z.string()),
   knownSkillsNote: z.string(),
+  memberSkills: z.string(),
   referenceProjectId: z.string(),
   assigneeNames: z.string(),
   targetDate: z.string(),
   githubUrl: z
     .string()
     .trim()
-    .refine((val) => !val || /^https?:\/\/.+/i.test(val), "Link GitHub cần bắt đầu bằng http:// hoặc https://"),
+    .refine(val => !val || isGitHubRepo(val), "Nhập đúng đường dẫn kho mã, ví dụ https://github.com/nhom/du-an"),
   isPublic: z.boolean(),
 });
 type FormData = z.infer<typeof schema>;
 
 const projectTypeOptions = [
-  { value: "Web app", label: "Web app" },
-  { value: "Mobile app", label: "Mobile app" },
+  { value: "Web app", label: projectTypeLabel("Web app") },
+  { value: "Mobile app", label: projectTypeLabel("Mobile app") },
   { value: "Dịch vụ", label: "Dịch vụ" },
   { value: "Khác", label: "Khác" },
 ];
 
 const visibilityOptions = [
-  { value: "private", label: "Riêng tư (chỉ nhóm mình)" },
-  { value: "public", label: "Công khai (hiển thị ở mục Dự án công khai)" },
+  { value: "private", label: "Riêng tư" },
+  { value: "public", label: "Công khai" },
 ];
 
 export function ProjectSetupPage() {
@@ -54,6 +56,9 @@ export function ProjectSetupPage() {
     : undefined;
   const navigate = useNavigate();
   const location = useLocation();
+  useEffect(() => {
+    if (existingProject) selectProject(existingProject.id, "S02");
+  }, [projectId]);
 
   useEffect(() => {
     if (location.hash === "#known-skills") {
@@ -82,6 +87,7 @@ export function ProjectSetupPage() {
           memberCount: existingProject.memberCount ?? "4-5 người",
           expectedDuration: existingProject.expectedDuration ?? "1-2 tháng",
           knownSkills: Array.isArray(existingProject.knownSkills) ? existingProject.knownSkills : [],
+          memberSkills: existingProject.memberSkills ?? "",
           knownSkillsNote: existingProject.knownSkillsNote ?? "",
           referenceProjectId: existingProject.referenceProjectId ?? "",
           assigneeNames: existingProject.assigneeNames,
@@ -90,14 +96,15 @@ export function ProjectSetupPage() {
           isPublic: Boolean(existingProject.isPublic),
         }
       : {
-          name: "",
-          problemStatement: "",
+          name: prefillPublic ? prefillPublic.name + " (bản sao)" : "",
+          problemStatement: prefillPublic?.problemStatement ?? "",
           targetUsers: "",
-          objective: "",
+          objective: prefillPublic?.objective ?? "",
+          memberSkills: "",
           projectType: prefillPublic?.projectType ?? "Web app",
-          field: prefillPublic?.field ?? "Web",
-          memberCount: "4-5 người",
-          expectedDuration: "1-2 tháng",
+          field: prefillPublic?.field ?? "",
+          memberCount: "",
+          expectedDuration: "",
           knownSkills: [],
           knownSkillsNote: "",
           referenceProjectId: refFromQuery,
@@ -108,11 +115,20 @@ export function ProjectSetupPage() {
         },
   });
 
+  useEffect(() => {
+    if (!errors.githubUrl) return;
+    const input = document.querySelector<HTMLInputElement>('input[name="githubUrl"]');
+    const section = input?.closest("details");
+    if (section) section.open = true;
+    input?.scrollIntoView({ block: "center" });
+    input?.focus({ preventScroll: true });
+  }, [errors.githubUrl]);
+
   const referenceOptions = [
     { value: "", label: "Tự động gợi ý theo đề tài" },
-    ...publicProjects.map((item) => ({
+    ...publicProjects.filter(item => item.id !== projectId).map((item) => ({
       value: item.id,
-      label: `${item.name} (${item.projectType})`,
+      label: `${item.name} (${projectTypeLabel(item.projectType)})`,
     })),
   ];
 
@@ -129,6 +145,7 @@ export function ProjectSetupPage() {
       field: data.field,
       memberCount: data.memberCount,
       expectedDuration: data.expectedDuration,
+      memberSkills: data.memberSkills.trim(),
       knownSkills: data.knownSkills,
       knownSkillsNote: data.knownSkillsNote.trim(),
       referenceProjectId: data.referenceProjectId || undefined,
@@ -139,10 +156,8 @@ export function ProjectSetupPage() {
       status: existingProject?.status ?? "setup",
       currentScreen: "S03",
       updatedAt: "Vừa tạo",
-      requirements: existingProject?.requirements.length
-        ? existingProject.requirements
-        : structuredClone(suggestedRequirements),
-      technologies: existingProject?.technologies ?? {},
+      requirements: existingProject?.requirements ?? structuredClone(prefillPublic?.requirements ?? []),
+      technologies: existingProject?.technologies ?? structuredClone(prefillPublic?.technologies ?? {}),
       tasks: existingProject?.tasks ?? [],
       completion: existingProject?.completion ?? {
         requirements: false,
@@ -152,7 +167,9 @@ export function ProjectSetupPage() {
       },
     };
     if (existingProject) {
-      updateProject(id, project);
+      updateProject(id, { ...data, githubUrl: project.githubUrl, memberSkills: project.memberSkills,
+        knownSkillsNote: project.knownSkillsNote, description: project.description,
+        referenceProjectId: project.referenceProjectId, currentScreen: "S03" });
       selectProject(id);
     } else {
       createProject(project);
@@ -161,9 +178,11 @@ export function ProjectSetupPage() {
   });
 
   return (
+    <>
+    <ProjectStepper project={existingProject} current="S02" />
     <main className="standalone-page page-container">
       <PageHeading
-        title={existingProject ? "Điều chỉnh thông tin dự án" : "Bắt đầu từ vấn đề cần giải quyết"}
+        title={existingProject ? "Điều chỉnh thông tin dự án" : "Khởi tạo dự án"}
         actions={
           <div className="heading-actions">
             <button className="button primary small-btn" type="button" onClick={submit}>
@@ -172,6 +191,7 @@ export function ProjectSetupPage() {
           </div>
         }
       />
+      {errors.githubUrl && <p role="alert">{errors.githubUrl.message}</p>}
       <form className="form-layout" onSubmit={submit}>
         <div className="form-main">
           <section className="form-card">
@@ -194,14 +214,15 @@ export function ProjectSetupPage() {
               </span>
               <textarea
                 {...register("problemStatement")}
-                rows={5}
-                placeholder="Người dùng đang gặp khó khăn gì?"
+                rows={3}
+                placeholder="Ví dụ: Sinh viên không biết phòng tự học nào còn trống."
               />
               <FieldError>{errors.problemStatement?.message}</FieldError>
             </label>
           </section>
 
-          <section className="form-card">
+          <details className="form-card setup-extra">
+            <summary>Thông tin nhóm, mục tiêu và dự án tham khảo</summary>
             <div className="section-title">
               <Target />
               <div>
@@ -255,6 +276,7 @@ export function ProjectSetupPage() {
                       value={field.value}
                       onChange={field.onChange}
                       options={referenceOptions}
+                      searchPlaceholder="Tìm dự án công khai..."
                       ariaLabel="Dự án công khai đối chiếu"
                       fullWidth
                     />
@@ -293,9 +315,12 @@ export function ProjectSetupPage() {
                 />
               </div>
             </div>
+          </details>
+          <details className="form-card setup-extra">
+            <summary>GitHub và quyền hiển thị</summary>
             <div className="form-grid">
               <label className="form-field">
-                <span>Link GitHub mã nguồn (tùy chọn)</span>
+                <span>Link GitHub mã nguồn</span>
                 <input
                   {...register("githubUrl")}
                   placeholder="https://github.com/nhom-ban/ten-du-an"
@@ -319,9 +344,14 @@ export function ProjectSetupPage() {
                 />
               </div>
             </div>
-          </section>
+          </details>
 
-          <section className="form-card" id="known-skills">
+          <details className="form-card setup-extra" id="known-skills" open={location.hash === "#known-skills"}>
+            <summary>Kỹ năng chung và từng thành viên</summary>
+            <label className="form-field">
+              <span>Kỹ năng từng người - mỗi dòng một thành viên</span>
+              <textarea rows={3} {...register("memberSkills")} placeholder={"An: Node.js, PostgreSQL\nMai: React, Firebase"} />
+            </label>
             <div className="section-title">
               <Code2 />
               <div>
@@ -362,13 +392,13 @@ export function ProjectSetupPage() {
               }}
             />
             <label className="form-field skill-other-field">
-              <span>Kiến thức / kỹ năng khác (tùy chọn)</span>
+              <span>Kiến thức / kỹ năng khác</span>
               <input
                 {...register("knownSkillsNote")}
                 placeholder="Ví dụ: Next.js, C#, MongoDB, Figma..."
               />
             </label>
-          </section>
+          </details>
         </div>
         <aside className="form-aside">
           <h3>Một mô tả tốt nên trả lời</h3>
@@ -381,5 +411,6 @@ export function ProjectSetupPage() {
         </aside>
       </form>
     </main>
+    </>
   );
 }

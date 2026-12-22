@@ -1,9 +1,9 @@
-import { Award, CheckCircle2, Code2, Flag, Lightbulb, ListChecks, Send, SlidersHorizontal, Trophy } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Award, CheckCircle2, Code2, Flag, Lightbulb, ListChecks, Send, Trophy } from "lucide-react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PageHeading } from "../components/UI";
 import { useApp } from "../store/AppContext";
-import { getProjectProgress } from "../utils/project";
+import { getProjectProgress, getProjectDisplayStatus, isRequirementDone } from "../utils/project";
 
 export function ResultPage({ projectId }: { projectId: string }) {
   const { state, updateProject } = useApp();
@@ -12,9 +12,6 @@ export function ResultPage({ projectId }: { projectId: string }) {
   const [feedback, setFeedback] = useState(project.feedback ?? "");
   const [feedbackStatus, setFeedbackStatus] = useState<"" | "error" | "success">("");
 
-  useEffect(() => {
-    if (project.currentScreen !== "S08") updateProject(projectId, { currentScreen: "S08" });
-  }, []);
 
   const doneTasks = project.tasks.filter((task) => task.status === "done");
   const mustRequirements = project.requirements.filter((item) => item.priority === "must");
@@ -34,26 +31,15 @@ export function ResultPage({ projectId }: { projectId: string }) {
       <section className="result-hero">
         <span className="result-icon"><Trophy /></span>
         <h1>{project.name}</h1>
-        <div className="result-status"><CheckCircle2 size={17} /> Đã hoàn thành</div>
+        <div className="result-status"><CheckCircle2 size={17} /> {getProjectDisplayStatus(project) === "completed" ? "Đã hoàn thành" : "Đã kiểm tra yêu cầu bắt buộc"}</div>
       </section>
       <PageHeading
         title="Nhìn lại hành trình"
-        actions={
-          <div className="heading-actions">
-            <button
-              className="button secondary small-btn"
-              type="button"
-              onClick={() => navigate(`/projects/${projectId}/setup`)}
-            >
-              <SlidersHorizontal size={16} /> Điều chỉnh dự án
-            </button>
-          </div>
-        }
       />
       <section className="result-metrics">
         <div><Flag /><strong>{mustRequirements.length}</strong><span>Yêu cầu bắt buộc</span></div>
-        <div><ListChecks /><strong>{doneTasks.length}/{project.tasks.length}</strong><span>Task hoàn thành</span></div>
-        <div><Award /><strong>{progress}%</strong><span>Task hoàn thành</span></div>
+        <div><ListChecks /><strong>{doneTasks.length}/{project.tasks.length}</strong><span>Công việc hoàn thành</span></div>
+        <div><Award /><strong>{progress}%</strong><span>Tỷ lệ hoàn thành</span></div>
       </section>
       <div className="result-grid">
         <section className="result-card">
@@ -75,8 +61,8 @@ export function ResultPage({ projectId }: { projectId: string }) {
           <header><CheckCircle2 /><h2>Phạm vi đã hoàn thành</h2></header>
           <div className="result-list">
             {mustRequirements.map((requirement) => {
-              const done = project.tasks.some((task) => task.requirementId === requirement.id && task.status === "done");
-              return <div key={requirement.id}><span className={done ? "done" : "pending"}>{done ? <CheckCircle2 /> : <ListChecks />}</span><div><strong>{requirement.title}</strong><p>{done ? "Đã có task hoàn thành" : "Chưa hoàn thành trong phiên này"}</p></div></div>;
+              const done = isRequirementDone(project, requirement);
+              return <div key={requirement.id}><span className={done ? "done" : "pending"}>{done ? <CheckCircle2 /> : <ListChecks />}</span><div><strong>{requirement.title}</strong><p>{done ? "Đã có công việc hoàn thành" : "Chưa hoàn thành trong phiên này"}</p></div></div>;
             })}
           </div>
         </section>

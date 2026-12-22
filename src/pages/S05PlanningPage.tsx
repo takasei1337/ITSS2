@@ -5,29 +5,24 @@ import {
   Lightbulb,
   ListOrdered,
   Plus,
-  SlidersHorizontal,
   Sparkles,
   Trash2,
   UserRound,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { AccessibleDateField, DropdownSelect, PageHeading } from "../components/UI";
 import { useApp } from "../store/AppContext";
 import type { Task, TaskStatus } from "../types";
 import {
+  statusLabels,
+  transitionTask,
   distributeTaskDueDates,
   findSimilarPublicProjects,
   getDefaultTaskGuide,
   getFirstWeekTaskSuggestions,
+  taskRequirementId,
 } from "../utils/project";
-
-const statusLabels: Record<TaskStatus, string> = {
-  todo: "Chưa làm",
-  doing: "Đang làm",
-  review: "Chờ kiểm tra",
-  done: "Hoàn thành",
-};
 
 const priorityOptions: Array<{ value: Task["priority"]; label: string }> = [
   { value: "low", label: "Thấp" },
@@ -43,40 +38,70 @@ const statusOptions = Object.entries(statusLabels).map(([value, label]) => ({
 export function PlanningPage({ projectId }: { projectId: string }) {
   const { state, publicProjects, updateProject } = useApp();
   const project = state.projects.find((item) => item.id === projectId)!;
-  const { bestMatch: referenceProject } = useMemo(
+  const { recommendationSource: referenceProject } = useMemo(
     () => findSimilarPublicProjects(project, publicProjects),
     [project, publicProjects]
   );
 
-  const initialTasks = useMemo(() => {
-    if (project.tasks.length) {
-      return project.tasks.map((task) => {
-        const guide = getDefaultTaskGuide(task.title, task.requirementId);
-        return {
-          ...task,
-          howToSteps: task.howToSteps?.length ? task.howToSteps : guide.howToSteps,
-          acceptanceCriteria: task.acceptanceCriteria || guide.acceptanceCriteria,
-          beginnerTip: task.beginnerTip || guide.beginnerTip,
-        };
-      });
-    }
-
-    return getFirstWeekTaskSuggestions(project, referenceProject);
-  }, []);
-
-  const [tasks, setTasks] = useState<Task[]>(initialTasks);
-  const [expandedIds, setExpandedIds] = useState<string[]>(() =>
-    initialTasks.length ? [initialTasks[0].id] : []
-  );
+  const tasks = project.tasks;
+  const [params] = useSearchParams();
+  const selectedId = params.get("task");
+  useEffect(() => {
+    if (!selectedId) return;
+    const frame = requestAnimationFrame(() => {
+      const input = document.getElementById("task-title-" + selectedId);
+      const calendar = params.get("edit") === "due"
+        ? input?.closest(".task-row")?.querySelector<HTMLButtonElement>(".date-picker-button")
+        : null;
+      const target = calendar ?? input;
+      target?.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+      target?.focus({ preventScroll: true });
+      if (calendar?.getAttribute("aria-expanded") === "false") calendar.click();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [selectedId, params]);
+  const [expandedIds, setExpandedIds] = useState<string[]>([]);
+  const [member, setMember] = useState("");
+  const [memberNotice, setMemberNotice] = useState("");
   const [newTitle, setNewTitle] = useState("");
-  const navigate = useNavigate();
+  const taskInput = useRef<HTMLInputElement>(null);
+  const [missingTitle, setMissingTitle] = useState(false);
 
   const unassigned = useMemo(() => tasks.filter((task) => !task.assigneeName).length, [tasks]);
   const parsedMembers = project.assigneeNames
     .split(",")
     .map((name) => name.trim())
     .filter(Boolean);
-  const members = parsedMembers.length ? parsedMembers : ["An", "Bình", "Chi", "Dũng"];
+  const namedMembers = (project.memberSkills ?? "").split("\n")
+    .filter(line => line.includes(":")).map(line => line.split(":")[0].trim()).filter(Boolean);
+  const members = [...new Set([
+    ...parsedMembers, ...namedMembers, ...tasks.map(task => task.assigneeName).filter((name): name is string => !!name),
+  ])];
+  const addMember = () => {
+    const names = member.split(",").map(name => name.trim()).filter(Boolean);
+    if (!names.length) {
+      setMemberNotice("Hãy nhập ít nhất một tên thành viên.");
+      return;
+    }
+    const known = new Set(members);
+    const added: string[] = [];
+    const duplicates = new Set<string>();
+    for (const name of names) {
+      if (known.has(name)) duplicates.add(name);
+      else {
+        known.add(name);
+        added.push(name);
+      }
+    }
+    if (added.length) {
+      updateProject(projectId, { assigneeNames: [...parsedMembers, ...added].join(", ") });
+    }
+    setMemberNotice([
+      added.length ? `Đã thêm ${added.join(", ")}.` : "",
+      duplicates.size ? `Đã bỏ qua tên trùng: ${[...duplicates].join(", ")}.` : "",
+    ].filter(Boolean).join(" "));
+    setMember("");
+  };
 
   const assigneeOptions = useMemo(
     () => [
@@ -86,23 +111,21 @@ export function PlanningPage({ projectId }: { projectId: string }) {
     [members]
   );
 
-  useEffect(() => {
-    if (!project.tasks.length && initialTasks.length) {
-      updateProject(projectId, { tasks: initialTasks });
-    }
-  }, []);
-
   const saveTasks = (next: Task[]) => {
-    setTasks(next);
     updateProject(projectId, { tasks: next });
   };
 
   const updateTask = (id: string, changes: Partial<Task>) =>
-    saveTasks(tasks.map((task) => (task.id === id ? { ...task, ...changes } : task)));
+    saveTasks(tasks.map((task) => (task.id !== id ? task : changes.status ? transitionTask(task, changes.status) : { ...task, ...changes })));
 
   const addTask = () => {
     const title = newTitle.trim();
-    if (!title) return;
+    if (!title) {
+      setMissingTitle(true);
+      taskInput.current?.focus();
+      return;
+    }
+    setMissingTitle(false);
     const guide = getDefaultTaskGuide(title);
     const created: Task = {
       id: `task-${Date.now()}`,
@@ -115,7 +138,6 @@ export function PlanningPage({ projectId }: { projectId: string }) {
       dueDate: project.targetDate,
     };
     saveTasks([...tasks, created]);
-    setExpandedIds((prev) => [...prev, created.id]);
     setNewTitle("");
   };
 
@@ -128,18 +150,7 @@ export function PlanningPage({ projectId }: { projectId: string }) {
   return (
     <>
       <PageHeading
-        title="Biến yêu cầu thành những việc có thể bắt đầu"
-        actions={
-          <div className="heading-actions">
-            <button
-              className="button secondary small-btn"
-              type="button"
-              onClick={() => navigate(`/projects/${projectId}/setup`)}
-            >
-              <SlidersHorizontal size={16} /> Điều chỉnh dự án
-            </button>
-          </div>
-        }
+        title="Kế hoạch và phân công"
       />
 
       <section className="planning-summary">
@@ -149,7 +160,7 @@ export function PlanningPage({ projectId }: { projectId: string }) {
         </div>
         <div>
           <strong>{tasks.length}</strong>
-          <span>Task đã tạo</span>
+          <span>Công việc đã tạo</span>
         </div>
         <div className={unassigned ? "attention" : ""}>
           <strong>{unassigned}</strong>
@@ -161,9 +172,6 @@ export function PlanningPage({ projectId }: { projectId: string }) {
         <header className="task-table-header-row">
           <div>
             <h2>Danh sách công việc</h2>
-            <p>
-              Bấm “Chi tiết” trên từng dòng để xem hoặc chỉnh sửa cách thực hiện, tiêu chí hoàn thành và mẹo cho người mới.
-            </p>
           </div>
           <div className="task-table-header-actions">
             <button
@@ -173,14 +181,15 @@ export function PlanningPage({ projectId }: { projectId: string }) {
                 const suggestions = getFirstWeekTaskSuggestions(project, referenceProject);
                 const existingTitles = new Set(tasks.map((item) => item.title.trim().toLowerCase()));
                 const missing = suggestions.filter(
-                  (item) => !existingTitles.has(item.title.trim().toLowerCase())
+                  (item) => !existingTitles.has(item.title.trim().toLowerCase()) &&
+                    (!item.requirementId || !tasks.some(task => task.requirementId === item.requirementId))
                 );
                 if (missing.length) {
                   saveTasks([...tasks, ...missing]);
                 }
               }}
             >
-              <Sparkles size={15} /> Gợi ý task tuần đầu
+              <Sparkles size={15} /> Gợi ý việc tuần đầu
             </button>
             <button
               className="button secondary small-btn"
@@ -193,17 +202,35 @@ export function PlanningPage({ projectId }: { projectId: string }) {
         </header>
 
         <div className="task-add">
+          <input aria-label="Thêm thành viên" value={member} placeholder="Tên thành viên, ví dụ An, Bình"
+            onChange={event => {
+              setMember(event.target.value);
+              setMemberNotice("");
+            }}
+            onKeyDown={event => event.key === "Enter" && addMember()} />
+          <button type="button" className="button secondary" disabled={!member.trim()} onClick={addMember}>Thêm thành viên</button>
+        </div>
+        {memberNotice && <p className="planning-notice" role="status">{memberNotice}</p>}
+        <div className="task-add">
           <input
+            ref={taskInput}
+            aria-label="Tên công việc mới"
+            aria-invalid={missingTitle}
+            aria-describedby={missingTitle ? "task-title-error" : undefined}
             value={newTitle}
-            onChange={(event) => setNewTitle(event.target.value)}
+            onChange={(event) => {
+              if (event.target.value.trim()) setMissingTitle(false);
+              setNewTitle(event.target.value);
+            }}
             onKeyDown={(event) => event.key === "Enter" && addTask()}
             placeholder="Thêm công việc mới..."
           />
           <button className="button secondary" type="button" onClick={addTask}>
-            <Plus size={17} /> Thêm task
+            <Plus size={17} /> Thêm công việc
           </button>
         </div>
 
+        {missingTitle && <p id="task-title-error" role="alert" className="planning-notice field-error">Hãy nhập tên công việc trước khi thêm.</p>}
         <div className="task-table" role="table">
           <div className="task-row task-head" role="row">
             <span>Công việc</span>
@@ -218,11 +245,13 @@ export function PlanningPage({ projectId }: { projectId: string }) {
             const expanded = expandedIds.includes(task.id);
             const steps = task.howToSteps ?? [];
             return (
-              <div className={`task-item-group ${expanded ? "expanded" : ""}`} key={task.id}>
+              <div className={`task-item-group ${task.id === selectedId ? "task-target" : ""} ${expanded ? "expanded" : ""}`} key={task.id}>
                 <div className="task-row" role="row">
-                  <div className="task-title-cell">
-                    <input
+                  <div className="task-title-cell" data-title={task.title}>
+                    <textarea
+                      rows={1}
                       aria-label="Tên công việc"
+                      id={"task-title-" + task.id}
                       value={task.title}
                       onChange={(event) => updateTask(task.id, { title: event.target.value })}
                     />
@@ -290,6 +319,20 @@ export function PlanningPage({ projectId }: { projectId: string }) {
 
                 {expanded && (
                   <div className="task-detail-drawer">
+                    <div className="form-field" style={{ gridColumn: "1 / -1", minWidth: 0 }}>
+                      <span>Yêu cầu liên quan</span>
+                      <DropdownSelect
+                        fullWidth
+                        wrapLabels
+                        ariaLabel="Yêu cầu liên quan"
+                        value={taskRequirementId({ ...project, tasks }, task) ?? ""}
+                        onChange={value => updateTask(task.id, { requirementId: value })}
+                        options={[
+                          { value: "", label: "Chưa liên kết" },
+                          ...project.requirements.map(req => ({ value: req.id, label: req.title })),
+                        ]}
+                      />
+                    </div>
                     <div className="task-detail-col">
                       <label className="task-detail-label">
                         <span>

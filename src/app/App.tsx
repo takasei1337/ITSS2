@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "../components/AppLayout";
 import { ProjectPage } from "../components/ProjectPage";
-import { ProjectListPage } from "../pages/S01ProjectListPage";
+import { ProjectListPage, PublicProjectListPage } from "../pages/S01ProjectListPage";
 import { ProjectSetupPage } from "../pages/S02ProjectSetupPage";
 import { PublicProjectDetailPage } from "../pages/PublicProjectDetailPage";
 import { RequirementsPage } from "../pages/S03RequirementsPage";
@@ -22,12 +22,13 @@ export default function App() {
         <Route index element={<Navigate to="/projects" replace />} />
         <Route path="projects" element={<ProjectListPage />} />
         <Route path="projects/new" element={<ProjectSetupPage />} />
+        <Route path="projects/public" element={<PublicProjectListPage />} />
         <Route path="projects/public/:projectId" element={<PublicProjectDetailPage />} />
         <Route path="projects/:projectId/setup" element={<ProjectSetupPage />} />
         <Route path="projects/:projectId/requirements" element={<ProjectPage screen="S03">{(id) => <RequirementsPage projectId={id} />}</ProjectPage>} />
         <Route path="projects/:projectId/technology" element={<ProjectPage screen="S04">{(id) => <TechnologyPage projectId={id} />}</ProjectPage>} />
-        <Route path="projects/:projectId/planning" element={<ProjectPage screen="S05">{(id) => <PlanningPage projectId={id} />}</ProjectPage>} />
-        <Route path="projects/:projectId/progress" element={<ProjectPage screen="S06">{(id) => <ProgressPage projectId={id} />}</ProjectPage>} />
+        <Route path="projects/:projectId/planning" element={<ProjectPage screen="S05">{(id) => <PlanningPage key={id} projectId={id} />}</ProjectPage>} />
+        <Route path="projects/:projectId/progress" element={<ProjectPage screen="S06">{(id) => <ProgressPage key={id} projectId={id} />}</ProjectPage>} />
         <Route path="projects/:projectId/review" element={<ProjectPage screen="S07">{(id) => <CompletionPage projectId={id} />}</ProjectPage>} />
         <Route path="projects/:projectId/result" element={<ProjectPage screen="S08">{(id) => <ResultPage projectId={id} />}</ProjectPage>} />
         <Route path="support/anonymous" element={<AnonymousSharePage />} />

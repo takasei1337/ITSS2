@@ -1,17 +1,19 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
-  Eye,
+  ArrowUpRight,
+  Layers3,
+  BadgeCheck,
   GitCompareArrows,
   ListChecks,
   Plus,
-  SlidersHorizontal,
+  Sparkles,
   Target,
   Trash2,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { DropdownSelect, PageHeading } from "../components/UI";
+import { DropdownSelect, PageHeading, projectTypeLabel } from "../components/UI";
 import { useApp } from "../store/AppContext";
 import type { Project, Requirement, RequirementPriority } from "../types";
 import { findSimilarPublicProjects, suggestedRequirements } from "../utils/project";
@@ -33,11 +35,11 @@ const priorityLabelMap: Record<RequirementPriority, string> = {
 export function RequirementsPage({ projectId }: { projectId: string }) {
   const { state, publicProjects, updateProject } = useApp();
   const project = state.projects.find((item) => item.id === projectId)!;
-  const [requirements, setRequirements] = useState<Requirement[]>(
-    project.requirements.length ? project.requirements : structuredClone(suggestedRequirements)
-  );
-  const [draft, setDraft] = useState("");
-  const [draftPriority, setDraftPriority] = useState<RequirementPriority>("must");
+  const requirements = project.requirements;
+  const [draft, setDraft] = useState(project.requirementDraft?.title ?? "");
+  const draftInput = useRef<HTMLInputElement>(null);
+  const [missingTitle, setMissingTitle] = useState(false);
+  const [draftPriority, setDraftPriority] = useState<RequirementPriority>(project.requirementDraft?.priority ?? "must");
   const navigate = useNavigate();
 
   const mustCount = useMemo(
@@ -45,7 +47,7 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
     [requirements]
   );
 
-  const { bestMatch, ranked, reasonsById } = useMemo(
+  const { bestMatch, weak, ranked, reasonsById } = useMemo(
     () => findSimilarPublicProjects(project, publicProjects),
     [project, publicProjects]
   );
@@ -53,21 +55,33 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
   const referenceProject: Project | undefined = bestMatch;
   const matchReasons = referenceProject ? reasonsById[referenceProject.id] ?? [] : [];
 
+  const stack = referenceProject ? [
+    referenceProject.technologies.frontend,
+    referenceProject.technologies.backend,
+    referenceProject.technologies.database,
+  ].filter(value => value && value !== "Không cần") : [];
+  const matchSummary = matchReasons.find(reason => reason.startsWith("Cùng nghiệp vụ")) ?? matchReasons[0];
+
   const priorityOptions = columns.map((option) => ({ value: option.id, label: option.label }));
 
   const commitRequirements = (next: Requirement[]) => {
-    setRequirements(next);
-    updateProject(projectId, { requirements: next });
+    updateProject(projectId, { requirements: next, deferred: { ...project.deferred, S03: !next.length } });
   };
 
   const addRequirement = () => {
     const title = draft.trim();
-    if (!title) return;
+    if (!title) {
+      setMissingTitle(true);
+      draftInput.current?.focus();
+      return;
+    }
+    setMissingTitle(false);
     commitRequirements([
       ...requirements,
       { id: `req-${Date.now()}`, title, priority: draftPriority },
     ]);
     setDraft("");
+    updateProject(projectId, { requirementDraft: undefined });
   };
 
   const importRequirement = (req: Requirement) => {
@@ -105,21 +119,7 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
 
   return (
     <>
-      <PageHeading
-        title="Xác định yêu cầu"
-        actions={
-          <div className="heading-actions">
-            <button
-              className="button secondary small-btn"
-              type="button"
-              onClick={() => navigate(`/projects/${projectId}/setup`)}
-            >
-              <SlidersHorizontal size={16} /> Điều chỉnh dự án
-            </button>
-          </div>
-        }
-      />
-
+      <PageHeading title="Xác định yêu cầu" />
       <section className="context-strip">
         <Target size={20} />
         <div>
@@ -131,32 +131,10 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
       {referenceProject && (
         <section className="reference-compare-card" aria-label="Đối chiếu với dự án tương tự">
           <div className="reference-compare-header">
-            <div className="reference-compare-title">
+            <div>
               <span className="reference-badge">
                 <GitCompareArrows size={15} /> Đối chiếu dự án tương tự
               </span>
-              <h2>{referenceProject.name}</h2>
-              <p>
-                {referenceProject.authorGroup}
-                {referenceProject.courseName ? ` · ${referenceProject.courseName}` : ""} ·{" "}
-                {referenceProject.projectType} · Công nghệ:{" "}
-                {[
-                  referenceProject.technologies.frontend,
-                  referenceProject.technologies.backend,
-                  referenceProject.technologies.database,
-                ]
-                  .filter(Boolean)
-                  .join(" + ")}
-              </p>
-              {matchReasons.length > 0 && (
-                <div className="match-reason-row">
-                  {matchReasons.map((reason) => (
-                    <span className="match-reason-pill" key={reason}>
-                      {reason}
-                    </span>
-                  ))}
-                </div>
-              )}
             </div>
             <div className="reference-compare-controls">
               <DropdownSelect
@@ -164,7 +142,7 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
                 onChange={(nextId) => updateProject(projectId, { referenceProjectId: nextId })}
                 ariaLabel="Chọn dự án công khai để đối chiếu"
                 size="compact"
-                minMenuWidth={240}
+                searchPlaceholder="Tìm dự án công khai..."
                 options={ranked.map((item) => ({
                   value: item.id,
                   label: item.name,
@@ -172,17 +150,53 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
               />
               <button
                 type="button"
-                className="button secondary small-btn"
-                onClick={() => navigate(`/projects/public/${referenceProject.id}`)}
+                className="button primary small-btn"
+                onClick={() => updateProject(projectId, { referenceProjectId: undefined })}
               >
-                <Eye size={15} /> Xem chi tiết
+                <Sparkles size={15} /> Gợi ý dự án khớp nhất
               </button>
             </div>
           </div>
 
           <div className="reference-compare-grid">
+            <aside className="reference-col reference-compare-title project-preview">
+              <div className="preview-heading">
+                <span className="preview-icon"><Layers3 size={21} /></span>
+                <div>
+                  <h2>{referenceProject.name}</h2>
+                  <div className="preview-source">
+                    {[referenceProject.authorGroup, referenceProject.courseName].filter(Boolean).join(", ")}
+                  </div>
+                </div>
+              </div>
+              <p className="preview-objective">{referenceProject.objective || referenceProject.description}</p>
+              <dl className="preview-facts">
+                <dt>Loại dự án</dt>
+                <dd>{projectTypeLabel(referenceProject.projectType)}</dd>
+                <dt>Công nghệ</dt>
+                <dd>{stack.length ? stack.map((tech, i) => <span key={i}>{tech}</span>) : "Chưa chọn"}</dd>
+              </dl>
+              {referenceProject.starterRoadmap?.length ? (
+                <details className="preview-roadmap">
+                  <summary>Lộ trình tham khảo</summary>
+                  <ol className="reference-roadmap-list">
+                    {referenceProject.starterRoadmap.map(step => <li key={step}>{step}</li>)}
+                  </ol>
+                </details>
+              ) : null}
+              <footer className="preview-footer">
+                <span role="status" className={weak ? "preview-weak" : "preview-match"}>
+                  {weak ? <AlertTriangle size={16} /> : <BadgeCheck size={16} />}
+                  {weak ? "Mức khớp thấp" : matchSummary || "Phù hợp với dự án"}
+                </span>
+                <button type="button" onClick={() => navigate("/projects/public/" + referenceProject.id)}>
+                  Xem chi tiết <ArrowUpRight size={16} />
+                </button>
+              </footer>
+            </aside>
+
             <div className="reference-col">
-              <h3>Yêu cầu từ dự án tương tự</h3>
+              <h3>Yêu cầu từ dự án tương tự <span className="preview-count">{referenceProject.requirements.length}</span></h3>
               <ul className="reference-req-list">
                 {referenceProject.requirements.map((req) => {
                   const alreadyAdded = requirements.some(
@@ -191,7 +205,7 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
                   return (
                     <li key={req.id}>
                       <div>
-                        <strong>{req.title}</strong>
+                        <strong>{req.title}</strong>{" "}
                         <small>{priorityLabelMap[req.priority]}</small>
                         {req.description && <p>{req.description}</p>}
                       </div>
@@ -213,24 +227,12 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
                 })}
               </ul>
             </div>
-
-            {referenceProject.starterRoadmap && (
-              <div className="reference-col">
-                <h3>Các bước bắt đầu gợi ý</h3>
-                <ol className="reference-roadmap-list">
-                  {referenceProject.starterRoadmap.map((step) => (
-                    <li key={step}>{step}</li>
-                  ))}
-                </ol>
-              </div>
-            )}
           </div>
         </section>
       )}
 
       <section className="suggestion-card">
         <h2>Gợi ý để bắt đầu</h2>
-        <p>Các nhóm làm đề tài giống bạn thường bắt đầu với: đăng nhập, tạo dự án, giao việc, theo dõi tiến độ.</p>
         <div className="suggestion-options">
           {suggestedRequirements.map((item) => {
             const checked = requirements.some((requirement) => requirement.title === item.title);
@@ -264,16 +266,26 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
           <span className="requirement-add-label">Thêm một tính năng hoặc nhu cầu</span>
           <div className="requirement-add-controls">
             <input
+              ref={draftInput}
+              aria-invalid={missingTitle}
+              aria-describedby={missingTitle ? "requirement-title-error" : undefined}
               value={draft}
-              onChange={(event) => setDraft(event.target.value)}
+              onChange={event => {
+                if (event.target.value.trim()) setMissingTitle(false);
+                setDraft(event.target.value);
+                updateProject(projectId, { requirementDraft: { title: event.target.value, priority: draftPriority } });
+              }}
               onKeyDown={(event) => event.key === "Enter" && (event.preventDefault(), addRequirement())}
-              placeholder="Ví dụ: Tạo công việc mới"
+              placeholder="Ví dụ: Xem phòng trống theo giờ"
               aria-label="Tên tính năng hoặc nhu cầu mới"
             />
             <DropdownSelect
               ariaLabel="Mức ưu tiên của yêu cầu mới"
               value={draftPriority}
-              onChange={setDraftPriority}
+              onChange={priority => {
+                setDraftPriority(priority);
+                updateProject(projectId, { requirementDraft: { title: draft, priority } });
+              }}
               options={priorityOptions}
               className="requirement-priority-select"
             />
@@ -281,6 +293,7 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
               <Plus size={17} /> Thêm
             </button>
           </div>
+          {missingTitle && <p id="requirement-title-error" role="alert" className="field-error">Hãy nhập tên yêu cầu trước khi thêm.</p>}
         </div>
       </section>
 
@@ -299,7 +312,7 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
                 .filter((item) => item.priority === column.id)
                 .map((item) => (
                   <article className="requirement-card" key={item.id}>
-                    <input
+                    <textarea rows={1} className="requirement-title"
                       aria-label="Tên yêu cầu"
                       value={item.title}
                       onChange={(event) => updateRequirement(item.id, { title: event.target.value })}

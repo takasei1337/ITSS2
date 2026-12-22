@@ -6,9 +6,12 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { searchText } from "../utils/project";
+import type { Project } from "../types";
 import {
   ArrowLeft,
   ArrowRight,
@@ -18,6 +21,59 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+
+function cycleDialogFocus(event: ReactKeyboardEvent<HTMLElement>) {
+  if (event.key !== "Tab") return;
+  const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>("button:enabled");
+  const first = buttons[0];
+  const last = buttons[buttons.length - 1];
+  if (event.target === (event.shiftKey ? first : last)) {
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+  }
+}
+
+export function Modal({ children, labelledBy, onDismiss, className = "" }: {
+  children: ReactNode;
+  labelledBy: string;
+  onDismiss: () => void;
+  className?: string;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog className={"dialog " + className} ref={dialogRef} aria-labelledby={labelledBy}
+      onCancel={onDismiss}
+      onMouseDown={event => {
+        const box = event.currentTarget.getBoundingClientRect();
+        if (event.target === event.currentTarget && (event.clientX < box.left || event.clientX > box.right ||
+          event.clientY < box.top || event.clientY > box.bottom)) onDismiss();
+      }}
+      onKeyDown={cycleDialogFocus}>
+      {children}
+    </dialog>
+  );
+}
+
+export function projectTypeLabel(type: string) {
+  return type === "Web app" ? "Ứng dụng web" : type === "Mobile app" ? "Ứng dụng di động" : type;
+}
+
+export function ReferenceProjectInfo({ project }: { project: Project }) {
+  const type = projectTypeLabel(project.projectType);
+  return (
+    <>
+      <dl className="preview-facts">
+        {type && <><dt>Loại dự án</dt><dd>{type}</dd></>}
+        {project.expectedDuration && <><dt>Thời gian dự kiến</dt><dd>{project.expectedDuration}</dd></>}
+      </dl>
+    </>
+  );
+}
 
 export function PageHeading({
   eyebrow,
@@ -127,6 +183,7 @@ export type DropdownOption<T extends string = string> = {
   value: T;
   label: string;
   icon?: ReactNode;
+  disabled?: boolean;
 };
 
 function computePopoverStyle(
@@ -187,6 +244,8 @@ export function DropdownSelect<T extends string>({
   placeholder = "Chọn...",
   size = "md",
   fullWidth = false,
+  wrapLabels = false,
+  searchPlaceholder = "Tìm kiếm...",
   minMenuWidth,
   className = "",
   disabled = false,
@@ -199,6 +258,8 @@ export function DropdownSelect<T extends string>({
   placeholder?: string;
   size?: "md" | "compact";
   fullWidth?: boolean;
+  wrapLabels?: boolean;
+  searchPlaceholder?: string;
   minMenuWidth?: number;
   className?: string;
   disabled?: boolean;
@@ -209,13 +270,17 @@ export function DropdownSelect<T extends string>({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
+  const [query, setQuery] = useState("");
+  const term = searchText(query);
+  const visibleOptions = term ? options.filter(option => searchText(option.label).includes(term)) : options;
+
   const selectedOption = options.find((option) => option.value === value);
   const selectedLabel = selectedOption?.label ?? placeholder;
   const triggerIcon = icon ?? selectedOption?.icon;
 
   const updatePosition = useCallback(() => {
     if (!buttonRef.current) return;
-    const estimatedHeight = Math.min(280, options.length * 40 + 16);
+    const estimatedHeight = Math.min(320, options.length * 40 + 60);
     setMenuStyle(
       computePopoverStyle(buttonRef.current, estimatedHeight, {
         matchWidth: !minMenuWidth,
@@ -238,7 +303,10 @@ export function DropdownSelect<T extends string>({
       }
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
     };
     const handleReposition = () => updatePosition();
 
@@ -267,40 +335,65 @@ export function DropdownSelect<T extends string>({
         aria-haspopup="listbox"
         aria-expanded={open}
         disabled={disabled}
-        onClick={() => !disabled && setOpen((current) => !current)}
+        onClick={() => { setQuery(""); setOpen(current => !current); }}
       >
         {triggerIcon && <span className="dropdown-select-icon">{triggerIcon}</span>}
-        <span className="dropdown-select-label">{selectedLabel}</span>
+        <span className={wrapLabels ? "dropdown-select-label wrap-label" : "dropdown-select-label"}>{selectedLabel}</span>
         <ChevronDown size={size === "compact" ? 15 : 16} className="dropdown-select-chevron" />
       </button>
       {open &&
         createPortal(
           <div
             ref={menuRef}
-            className="dropdown-select-menu dropdown-select-portal"
-            role="listbox"
-            aria-label={ariaLabel}
+            className={`dropdown-select-menu dropdown-select-portal ${searchPlaceholder ? "searchable-menu" : ""}`}
             style={menuStyle}
           >
-            {options.map((option) => (
-              <button
-                className={value === option.value ? "selected" : ""}
-                type="button"
-                role="option"
-                aria-selected={value === option.value}
-                key={option.value}
-                onClick={() => {
-                  onChange(option.value);
-                  setOpen(false);
+            {searchPlaceholder && (
+              <input
+                autoFocus
+                type="search"
+                aria-label={searchPlaceholder}
+                placeholder={searchPlaceholder}
+                value={query}
+                onChange={event => setQuery(event.target.value)}
+                onKeyDown={event => {
+                  if (event.nativeEvent.isComposing) return;
+                  const first = menuRef.current?.querySelector<HTMLButtonElement>('[role="option"]:not(:disabled)');
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    first?.click();
+                  }
+                  if (event.key === "ArrowDown") {
+                    event.preventDefault();
+                    first?.focus();
+                  }
                 }}
-              >
-                <span className="dropdown-option-content">
-                  {option.icon && <span className="dropdown-option-icon">{option.icon}</span>}
-                  <span>{option.label}</span>
-                </span>
-                {value === option.value && <Check size={16} />}
-              </button>
-            ))}
+              />
+            )}
+            <div role="listbox" aria-label={ariaLabel}>
+              {visibleOptions.map((option) => (
+                <button
+                  className={value === option.value ? "selected" : ""}
+                  type="button"
+                  role="option"
+                  disabled={option.disabled}
+                  aria-selected={value === option.value}
+                  key={option.value}
+                  onClick={() => {
+                    onChange(option.value);
+                    buttonRef.current?.focus();
+                    setOpen(false);
+                  }}
+                >
+                  <span className={wrapLabels ? "dropdown-option-content wrap-label" : "dropdown-option-content"}>
+                    {option.icon && <span className="dropdown-option-icon">{option.icon}</span>}
+                    <span>{option.label}</span>
+                  </span>
+                  {value === option.value && <Check size={16} />}
+                </button>
+              ))}
+            </div>
+            {searchPlaceholder && !visibleOptions.length && <p role="status">Không tìm thấy kết quả phù hợp.</p>}
           </div>,
           document.body
         )}
@@ -371,7 +464,10 @@ export function AccessibleDateField({
       }
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        rootRef.current?.querySelector("button")?.focus();
+      }
     };
     const handleReposition = () => updatePosition();
 
@@ -423,6 +519,14 @@ export function AccessibleDateField({
     return value;
   }, [value]);
 
+  useLayoutEffect(() => {
+    if (!open) return;
+    const cal = popoverRef.current;
+    const button = cal?.querySelector<HTMLButtonElement>(".selected") ??
+      cal?.querySelector<HTMLButtonElement>(".today") ?? cal?.querySelector("button");
+    button?.focus({ preventScroll: true });
+  }, [open]);
+
   const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 
   const toggleOpen = () => {
@@ -458,6 +562,7 @@ export function AccessibleDateField({
           <div
             ref={popoverRef}
             className="custom-calendar-popover"
+            onKeyDown={cycleDialogFocus}
             role="dialog"
             aria-modal="true"
             aria-label={`Lịch chọn ${label.toLowerCase()}`}
@@ -505,6 +610,7 @@ export function AccessibleDateField({
                     onClick={() => {
                       onChange(cell.iso);
                       setOpen(false);
+                      rootRef.current?.querySelector("button")?.focus();
                     }}
                   >
                     {cell.day}
@@ -519,6 +625,7 @@ export function AccessibleDateField({
                 onClick={() => {
                   onChange("");
                   setOpen(false);
+                  rootRef.current?.querySelector("button")?.focus();
                 }}
               >
                 Xóa
@@ -529,6 +636,7 @@ export function AccessibleDateField({
                 onClick={() => {
                   onChange(todayIso);
                   setOpen(false);
+                  rootRef.current?.querySelector("button")?.focus();
                 }}
               >
                 Hôm nay

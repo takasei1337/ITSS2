@@ -1,5 +1,6 @@
+import { Modal, projectTypeLabel } from "../components/UI";
+import { isGitHubRepo, statusLabels } from "../utils/project";
 import {
-  ArrowLeft,
   CheckCircle2,
   Clock3,
   Code2,
@@ -10,6 +11,7 @@ import {
   Layers,
   ListChecks,
   Plus,
+  Target,
   UsersRound,
 } from "lucide-react";
 import { useState } from "react";
@@ -33,7 +35,7 @@ export function PublicProjectDetailPage() {
   const [pickTargetOpen, setPickTargetOpen] = useState(false);
 
   const project = publicProjects.find((item) => item.id === projectId);
-  if (!project) return <Navigate to="/projects" replace />;
+  if (!project) return <Navigate to="/projects/public" replace />;
 
   const progress = getProjectProgress(project);
 
@@ -44,12 +46,13 @@ export function PublicProjectDetailPage() {
   };
 
   const handleCompareClick = () => {
-    if (state.projects.length === 0) {
+    const targets = state.projects.filter(item => item.id !== project.id);
+    if (targets.length === 0) {
       navigate(`/projects/new?ref=${project.id}`);
       return;
     }
-    if (state.projects.length === 1) {
-      compareWithProject(state.projects[0], "requirements");
+    if (targets.length === 1) {
+      compareWithProject(targets[0], "requirements");
       return;
     }
     setPickTargetOpen(true);
@@ -59,27 +62,13 @@ export function PublicProjectDetailPage() {
     <main className="standalone-page page-container">
       <div className="public-readonly-banner" role="status">
         <Eye size={18} />
-        <div>
-          <strong>Dự án công khai · Chế độ chỉ xem để tham khảo</strong>
-          <p>
-            {project.authorGroup || "Nhóm sinh viên khác"} · Bạn không thể chỉnh sửa hoặc xóa dự án này, nhưng có thể đối chiếu yêu cầu, công nghệ và lộ trình cho dự án của mình.
-          </p>
-        </div>
+        <strong>Dự án công khai</strong>
       </div>
 
       <PageHeading
-        eyebrow={`${project.projectType} · ${project.field}`}
         title={project.name}
-        description={project.description}
         actions={
           <div className="heading-actions">
-            <button
-              className="button ghost small-btn"
-              type="button"
-              onClick={() => navigate("/projects")}
-            >
-              <ArrowLeft size={16} /> Về danh sách dự án
-            </button>
             <button
               className="button secondary small-btn"
               type="button"
@@ -87,9 +76,9 @@ export function PublicProjectDetailPage() {
             >
               <Plus size={16} /> Tạo dự án mới từ mẫu này
             </button>
-            <button className="button primary small-btn" type="button" onClick={handleCompareClick}>
+            {(project.status === "completed" || project.verified) && <button className="button primary small-btn" type="button" onClick={handleCompareClick}>
               <GitCompareArrows size={16} /> Đối chiếu với dự án của tôi
-            </button>
+            </button>}
           </div>
         }
       />
@@ -179,7 +168,7 @@ export function PublicProjectDetailPage() {
               <h2>Mã nguồn dự án</h2>
             </header>
             {project.sourceSummary && <p>{project.sourceSummary}</p>}
-            {project.githubUrl ? (
+            {isGitHubRepo(project.githubUrl) ? (
               <a
                 className="button secondary small-btn source-github-btn"
                 href={project.githubUrl}
@@ -234,19 +223,24 @@ export function PublicProjectDetailPage() {
 
         <section className="result-card full">
           <header>
-            <CheckCircle2 />
-            <h2>Nhiệm vụ mẫu kèm cách làm &amp; tiêu chí hoàn thành</h2>
+            <ListChecks />
+            <h2>Công việc mẫu</h2>
+            <span className="preview-count">{project.tasks.length} việc</span>
           </header>
+          {!project.tasks.length && <p>Dự án này chưa có công việc mẫu.</p>}
           <div className="public-task-list">
             {project.tasks.map((task) => (
               <article className="public-task-item" key={task.id}>
                 <div className="public-task-head">
-                  <strong>{task.title}</strong>
-                  <span>{task.status === "done" ? "Đã hoàn thành" : "Đang thực hiện"}</span>
+                  <h3>{task.title}</h3>
+                  <span className={"public-status " + task.status}>
+                    {task.status === "done" ? <CheckCircle2 size={14} /> : <Clock3 size={14} />}
+                    {statusLabels[task.status]}
+                  </span>
                 </div>
                 {task.howToSteps && task.howToSteps.length > 0 && (
                   <div className="task-guide-block">
-                    <small>Cách thực hiện:</small>
+                    <strong>Cách thực hiện</strong>
                     <ol>
                       {task.howToSteps.map((step) => (
                         <li key={step}>{step}</li>
@@ -256,7 +250,7 @@ export function PublicProjectDetailPage() {
                 )}
                 {task.acceptanceCriteria && (
                   <p className="task-criteria-line">
-                    <strong>Tiêu chí hoàn thành:</strong> {task.acceptanceCriteria}
+                    <strong><Target size={16} /> Tiêu chí hoàn thành</strong>{task.acceptanceCriteria}
                   </p>
                 )}
               </article>
@@ -266,16 +260,11 @@ export function PublicProjectDetailPage() {
       </div>
 
       {pickTargetOpen && (
-        <div
-          className="modal-backdrop"
-          role="presentation"
-          onMouseDown={(event) => event.currentTarget === event.target && setPickTargetOpen(false)}
-        >
-          <section className="dialog compare-pick-dialog" role="dialog" aria-modal="true" aria-labelledby="compare-pick-title">
+        <Modal labelledBy="compare-pick-title" onDismiss={() => setPickTargetOpen(false)} className="compare-pick-dialog">
             <h2 id="compare-pick-title">Chọn dự án của bạn để đối chiếu</h2>
             <p>Dự án công khai “{project.name}” sẽ được mở ở phần Xác định yêu cầu và Chọn công nghệ.</p>
             <div className="compare-pick-list">
-              {state.projects.map((target) => (
+              {state.projects.filter(item => item.id !== project.id).map((target) => (
                 <button
                   key={target.id}
                   type="button"
@@ -283,7 +272,7 @@ export function PublicProjectDetailPage() {
                   onClick={() => compareWithProject(target, "requirements")}
                 >
                   <strong>{target.name}</strong>
-                  <span>{target.projectType} · {target.field}</span>
+                  <span>{[projectTypeLabel(target.projectType), target.field].filter(Boolean).join(", ")}</span>
                 </button>
               ))}
             </div>
@@ -292,8 +281,7 @@ export function PublicProjectDetailPage() {
                 Hủy
               </button>
             </div>
-          </section>
-        </div>
+        </Modal>
       )}
     </main>
   );

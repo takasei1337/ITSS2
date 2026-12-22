@@ -55,12 +55,12 @@ const RESPONSES_BY_MOOD: Record<string, MoodResponseTemplate[]> = {
     {
       responseType: "validation",
       content:
-        "Nhìn deadline đang tới gần trong khi danh sách task còn nhiều chưa xong thực sự rất dễ khiến mình căng thẳng và ngợp. Cảm giác áp lực tiến độ này hoàn toàn dễ hiểu.",
+        "Nhìn hạn nộp đang tới gần trong khi danh sách công việc còn nhiều chưa xong thực sự rất dễ khiến mình căng thẳng và ngợp. Cảm giác áp lực tiến độ này hoàn toàn dễ hiểu.",
     },
     {
       responseType: "action",
       content:
-        "Để giảm tải áp lực deadline ngay lúc này, hãy rà lại các đầu việc đang dở: chuyển những phần 'Nên có / Có thể có' ra sau, chỉ giữ các task cốt lõi và chọn 1 việc quan trọng nhất để hoàn thành trước tối nay.",
+        "Để giảm tải áp lực hạn nộp ngay lúc này, hãy rà lại các đầu việc đang dở: chuyển những phần 'Nên có / Có thể có' ra sau, chỉ giữ các công việc cốt lõi và chọn 1 việc quan trọng nhất để hoàn thành trước tối nay.",
     },
     {
       responseType: "perspective",
@@ -70,7 +70,7 @@ const RESPONSES_BY_MOOD: Record<string, MoodResponseTemplate[]> = {
     {
       responseType: "encouragement",
       content:
-        "Chậm tiến độ một nhịp không có nghĩa là dự án sẽ thất bại. Mỗi task nhỏ được tick hoàn thành hôm nay đều giúp bạn lấy lại nhịp độ trước hạn nộp.",
+        "Chậm tiến độ một nhịp không có nghĩa là dự án sẽ thất bại. Mỗi công việc nhỏ được đánh dấu hoàn thành hôm nay đều giúp bạn lấy lại nhịp độ trước hạn nộp.",
     },
   ],
   "Thiếu kỹ năng hoặc kinh nghiệm": [
@@ -104,7 +104,7 @@ const RESPONSES_BY_MOOD: Record<string, MoodResponseTemplate[]> = {
     {
       responseType: "action",
       content:
-        "Bạn có thể đề xuất nhóm họp nhanh 10 phút để chốt lại bảng phân công: mỗi task ghi rõ 1 người phụ trách, hạn hoàn thành và tiêu chí để kiểm tra khi ghép code.",
+        "Bạn có thể đề xuất nhóm họp nhanh 10 phút để chốt lại bảng phân công: mỗi công việc ghi rõ 1 người phụ trách, hạn hoàn thành và tiêu chí để kiểm tra khi ghép code.",
     },
     {
       responseType: "perspective",
@@ -146,7 +146,7 @@ const SIMILAR_EXPERIENCES: SimilarExperience[] = [
     id: "exp-1",
     topic: "Áp lực vì tiến độ",
     situation:
-      "Trước hạn nộp 5 ngày, nhóm mình vẫn còn hơn nửa số task chưa xong và ai cũng cuống vì sợ không kịp ghép bài.",
+      "Trước hạn nộp 5 ngày, nhóm mình vẫn còn hơn nửa số công việc chưa xong và ai cũng cuống vì sợ không kịp ghép bài.",
     lesson:
       "Bọn mình dừng thêm tính năng phụ, giữ lại 4 yêu cầu 'Phải có', chia nhỏ mỗi đầu việc kèm tiêu chí rõ ràng để giải quyết gọn trong 2 ngày cuối.",
     keywords: ["deadline", "tiến độ", "chậm", "task", "hạn", "gấp", "áp lực"],
@@ -155,9 +155,9 @@ const SIMILAR_EXPERIENCES: SimilarExperience[] = [
     id: "exp-2",
     topic: "Áp lực vì tiến độ",
     situation:
-      "Mình bị trễ lịch 2 task liền vì tính năng phức tạp hơn dự kiến, càng nhìn bảng tiến độ càng thấy áp lực.",
+      "Mình bị trễ lịch 2 công việc liền vì tính năng phức tạp hơn dự kiến, càng nhìn bảng tiến độ càng thấy áp lực.",
     lesson:
-      "Mình tách task lớn thành 2 bước nhỏ hơn, báo với nhóm dời phần phụ sang tuần sau và tập trung làm chạy xong luồng chính trước.",
+      "Mình tách công việc lớn thành 2 bước nhỏ hơn, báo với nhóm dời phần phụ sang tuần sau và tập trung làm chạy xong luồng chính trước.",
     keywords: ["trễ", "lịch", "task", "chưa xong", "deadline", "căng thẳng"],
   },
   {
@@ -175,7 +175,7 @@ const SIMILAR_EXPERIENCES: SimilarExperience[] = [
     situation:
       "Nhóm mình chọn framework mới nhưng cả 4 bạn đều chưa từng làm thực tế nên mất cả tuần đầu chỉ để đọc tài liệu mà chưa ra giao diện.",
     lesson:
-      "Nhóm chuyển sang dùng stack có người quen hơn ở frontend, đồng thời làm theo từng bước hướng dẫn ngắn cho từng task đầu tiên nên chạy kịp tiến độ.",
+      "Nhóm chuyển sang dùng stack có người quen hơn ở frontend, đồng thời làm theo từng bước hướng dẫn ngắn cho từng công việc đầu tiên nên chạy kịp tiến độ.",
     keywords: ["kỹ năng", "kinh nghiệm", "framework", "mới", "code", "học", "chưa biết"],
   },
   {
@@ -184,7 +184,7 @@ const SIMILAR_EXPERIENCES: SimilarExperience[] = [
     situation:
       "Mỗi bạn code một kiểu, đến lúc ghép code thì xung đột Git và có việc bị trùng, việc lại bỏ sót.",
     lesson:
-      "Nhóm mình quy định rõ mỗi task chỉ có 1 người phụ trách, ghi rõ tiêu chí hoàn thành trước khi nhận việc và cập nhật trạng thái cuối mỗi ngày.",
+      "Nhóm mình quy định rõ mỗi công việc chỉ có 1 người phụ trách, ghi rõ tiêu chí hoàn thành trước khi nhận việc và cập nhật trạng thái cuối mỗi ngày.",
     keywords: ["nhóm", "phối hợp", "git", "code", "chia việc", "trách nhiệm", "đồng bộ"],
   },
   {

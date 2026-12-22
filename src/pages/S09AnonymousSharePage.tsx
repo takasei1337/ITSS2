@@ -1,6 +1,6 @@
+import { POSTS_PER_PAGE, PostPagination } from "../components/PostPagination";
 import {
   BookOpen,
-  CheckCircle2,
   Clock3,
   Compass,
   EyeOff,
@@ -14,10 +14,10 @@ import {
   Users,
   UsersRound,
 } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { DropdownSelect, FieldError, PageHeading } from "../components/UI";
-import { createMockResponses, MOOD_OPTIONS, normalizeMoodLabel } from "../data/mockResponses";
+import { MOOD_OPTIONS, normalizeMoodLabel } from "../data/mockResponses";
 import { useApp } from "../store/AppContext";
 import type { AnonymousPost } from "../types";
 
@@ -37,23 +37,18 @@ const moodIcons: Record<string, ReactNode> = {
 };
 
 export function AnonymousSharePage() {
+  const [personal, setPersonal] = useState(true);
   const {
     state,
-    currentProject,
     setAnonymousPost,
-    setResponses,
-    sharePostToTeam,
     addCommunityComment,
     toggleCommunityCommentHelpful,
   } = useApp();
   const [topic, setTopic] = useState<string>(MOOD_OPTIONS[0]);
-  const [selectedProjectId, setSelectedProjectId] = useState<string>(
-    () => currentProject?.id ?? state.projects[0]?.id ?? ""
-  );
-  const [relatedTaskTitle, setRelatedTaskTitle] = useState<string>("");
+  const [selectedProjectId, setSelectedProjectId] = useState("");
+  const [relatedTaskId, setRelatedTaskId] = useState<string>("");
   const [content, setContent] = useState("");
   const [desiredResponse, setDesiredResponse] = useState<AnonymousPost["desiredResponse"]>("listen");
-  const [shareWithTeam, setShareWithTeam] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [personalMoodFilter, setPersonalMoodFilter] = useState("all");
@@ -63,6 +58,30 @@ export function AnonymousSharePage() {
   const [communityCommentErrors, setCommunityCommentErrors] = useState<Record<string, string>>({});
   const navigate = useNavigate();
 
+  const personalPosts = (state.anonymousPosts ?? []).filter((item) => {
+    const moodMatch =
+      personalMoodFilter === "all" ||
+      normalizeMoodLabel(item.topic) === personalMoodFilter;
+    const projMatch =
+      personalProjectFilter === "all" || item.projectId === personalProjectFilter;
+    return moodMatch && projMatch;
+  });
+
+  const listRef = useRef<HTMLElement>(null);
+  const [personalPage, setPersonalPage] = useState(1);
+  const [publicPage, setPublicPage] = useState(1);
+  const publicPosts = state.communityShares ?? [];
+  const total = personal ? personalPosts.length : publicPosts.length;
+  const pageCount = Math.ceil(total / POSTS_PER_PAGE);
+  const page = Math.min(personal ? personalPage : publicPage, Math.max(1, pageCount));
+  const start = (page - 1) * POSTS_PER_PAGE;
+  const changePage = (next: number) => {
+    if (personal) setPersonalPage(next);
+    else setPublicPage(next);
+    listRef.current?.focus({ preventScroll: true });
+    listRef.current?.scrollIntoView({ block: "start" });
+  };
+
   const moodOptions = MOOD_OPTIONS.map((mood) => ({
     value: mood,
     label: mood,
@@ -71,7 +90,7 @@ export function AnonymousSharePage() {
 
   const projectOptions = useMemo(
     () => [
-      { value: "", label: "Chung (không gắn dự án cụ thể)" },
+      { value: "", label: "Chung" },
       ...state.projects.map((project) => ({
         value: project.id,
         label: project.name,
@@ -85,22 +104,30 @@ export function AnonymousSharePage() {
   const taskOptions = useMemo(() => {
     const tasks = selectedProject?.tasks ?? [];
     return [
-      { value: "", label: "Khó khăn chung (không gắn task cụ thể)" },
+      { value: "", label: "Không gắn với công việc cụ thể" },
       ...tasks.map((task) => ({
-        value: task.title,
-        label: `Task: ${task.title}`,
+        value: task.id,
+        label: [task.title, task.assigneeName, task.dueDate && `hạn ${task.dueDate.split("-").reverse().join("/")}`].filter(Boolean).join(", "),
       })),
     ];
   }, [selectedProject]);
 
   const handleProjectChange = (nextProjectId: string) => {
     setSelectedProjectId(nextProjectId);
-    setRelatedTaskTitle("");
+    setRelatedTaskId("");
   };
 
+  const trimmedContent = content.trim();
+  const characterCount = Array.from(trimmedContent).length;
+  const overLimit = characterCount > 1000;
+  const contentError = overLimit
+    ? `Vượt giới hạn 1000 ký tự. Hãy rút ngắn ${characterCount - 1000} ký tự trước khi đăng.`
+    : error;
+
   const createLatestPost = () => {
-    if (content.trim().length < 20) {
-      setError("Hãy chia sẻ thêm một chút để nhận phản hồi phù hợp hơn.");
+    if (overLimit) return null;
+    if (characterCount < 20) {
+      setError("Hãy nhập từ 20 đến 1000 ký tự, không tính khoảng trắng ở hai đầu.");
       return null;
     }
     const post: AnonymousPost = {
@@ -108,24 +135,20 @@ export function AnonymousSharePage() {
       projectId: selectedProject?.id,
       projectName: selectedProject?.name,
       topic,
-      content: content.trim(),
+      content: trimmedContent,
       desiredResponse,
-      relatedTaskTitle: relatedTaskTitle || undefined,
-      shareWithTeam,
+      relatedTaskTitle: selectedProject?.tasks.find(task => task.id === relatedTaskId)?.title,
       createdAt: new Date().toISOString(),
     };
     setAnonymousPost(post);
-    setResponses(createMockResponses(post));
-    if (shareWithTeam) {
-      sharePostToTeam(post);
-    }
     return post;
   };
 
   const submit = () => {
-    if (!createLatestPost()) return;
+    const post = createLatestPost();
+    if (!post) return;
     setSubmitting(true);
-    window.setTimeout(() => navigate("/support/anonymous/responses"), 450);
+    navigate("/support/anonymous/responses?postId=" + encodeURIComponent(post.id));
   };
 
   return (
@@ -151,8 +174,8 @@ export function AnonymousSharePage() {
             <EyeOff />
           </span>
           <div>
-            <h2>Danh tính của bạn được bảo vệ</h2>
-            <p>Tên, dự án và thông tin cá nhân của bạn sẽ không hiển thị cùng bài chia sẻ.</p>
+            <h2>Chia sẻ ẩn danh</h2>
+            <p>Bài đăng cộng đồng không hiển thị tên, dự án hay công việc của bạn.</p>
           </div>
           <ShieldCheck />
         </section>
@@ -171,23 +194,27 @@ export function AnonymousSharePage() {
 
           <div className="form-grid">
             <div className="form-field">
-              <span>Dự án đang thực hiện (tùy chọn)</span>
+              <span>Dự án đang thực hiện</span>
               <DropdownSelect
                 value={selectedProjectId}
                 onChange={handleProjectChange}
                 options={projectOptions}
                 ariaLabel="Dự án liên quan"
+                searchPlaceholder="Tìm dự án..."
                 fullWidth
               />
             </div>
 
             <div className="form-field">
-              <span>Công việc / tình huống liên quan (tùy chọn)</span>
+              <span>Công việc / tình huống liên quan</span>
               <DropdownSelect
-                value={relatedTaskTitle}
-                onChange={setRelatedTaskTitle}
+                value={relatedTaskId}
+                onChange={setRelatedTaskId}
+                disabled={!selectedProject}
                 options={taskOptions}
                 ariaLabel="Công việc liên quan"
+                searchPlaceholder="Tìm công việc..."
+                wrapLabels
                 fullWidth
               />
             </div>
@@ -200,16 +227,17 @@ export function AnonymousSharePage() {
             <textarea
               autoFocus
               rows={6}
-              maxLength={1000}
+              aria-describedby="share-length"
+              aria-invalid={!!contentError}
               value={content}
               onChange={(event) => {
                 setContent(event.target.value);
                 setError("");
               }}
-              placeholder="Ví dụ: Mình đã lên kế hoạch nhưng càng làm càng thấy áp lực vì deadline gần tới..."
+              placeholder="Ví dụ: Mình đã lên kế hoạch nhưng càng làm càng thấy áp lực vì sắp đến hạn..."
             />
-            <small className="character-count">{content.length}/1000</small>
-            <FieldError>{error}</FieldError>
+            <small className="character-count" id="share-length">{characterCount}/1000 ký tự</small>
+            <FieldError>{contentError}</FieldError>
           </label>
 
           <fieldset>
@@ -234,26 +262,10 @@ export function AnonymousSharePage() {
             </div>
           </fieldset>
 
-          <label className={`team-share-optin ${shareWithTeam ? "checked" : ""}`}>
-            <input
-              type="checkbox"
-              checked={shareWithTeam}
-              onChange={(event) => setShareWithTeam(event.target.checked)}
-            />
-            <span className="team-optin-check">
-              <CheckCircle2 size={16} />
-            </span>
-            <span className="team-optin-copy">
-              <strong>Mở trao đổi ẩn danh với nhóm</strong>
-              <small>
-                Nếu chọn, bài viết sẽ được chia sẻ vào mục Trao đổi nhóm dưới tên “Thành viên ẩn danh” để đồng đội cùng góp ý.
-              </small>
-            </span>
-          </label>
         </section>
 
         <div className="support-actions end">
-          <button className="button support" type="button" disabled={submitting} onClick={submit}>
+          <button className="button support" type="button" disabled={submitting || overLimit} onClick={submit}>
             {submitting ? (
               "Đang đăng..."
             ) : (
@@ -264,16 +276,17 @@ export function AnonymousSharePage() {
           </button>
         </div>
 
-        <section className="personal-share-section" aria-label="Bài viết cá nhân đã chia sẻ">
+        <section ref={listRef} tabIndex={-1} className="personal-share-section" aria-label="Danh sách bài viết">
           <header className="personal-share-head">
-            <div>
-              <h2>Bài viết cá nhân sau khi chia sẻ</h2>
+            <div className="post-switch" role="group" aria-label="Chọn danh sách bài viết">
+              <button type="button" aria-pressed={personal} onClick={() => setPersonal(true)}>Bài viết cá nhân</button>
+              <button type="button" aria-pressed={!personal} onClick={() => setPersonal(false)}>Bài viết công khai</button>
             </div>
-            {(state.anonymousPosts ?? []).length > 0 && (
+            {personal && (state.anonymousPosts ?? []).length > 0 && (
               <div className="personal-share-filters">
                 <DropdownSelect
                   value={personalMoodFilter}
-                  onChange={setPersonalMoodFilter}
+                  onChange={value => { setPersonalMoodFilter(value); setPersonalPage(1); }}
                   ariaLabel="Lọc chia sẻ cá nhân theo cảm xúc"
                   icon={<Filter size={15} />}
                   options={[
@@ -286,27 +299,26 @@ export function AnonymousSharePage() {
                 />
                 <DropdownSelect
                   value={personalProjectFilter}
-                  onChange={setPersonalProjectFilter}
+                  onChange={value => { setPersonalProjectFilter(value); setPersonalPage(1); }}
                   ariaLabel="Lọc chia sẻ cá nhân theo dự án"
+                  searchPlaceholder="Tìm dự án..."
                   options={[
                     { value: "all", label: "Tất cả dự án" },
                     ...state.projects.map((proj) => ({ value: proj.id, label: proj.name })),
                   ]}
                 />
+                {(personalMoodFilter !== "all" || personalProjectFilter !== "all") && (
+                  <button type="button" className="button secondary small-btn" onClick={() => {
+                    setPersonalPage(1);
+                    setPersonalMoodFilter("all");
+                    setPersonalProjectFilter("all");
+                  }}>Xóa bộ lọc</button>
+                )}
               </div>
             )}
           </header>
 
-          {(() => {
-            const personalPosts = (state.anonymousPosts ?? []).filter((item) => {
-              const moodMatch =
-                personalMoodFilter === "all" ||
-                normalizeMoodLabel(item.topic) === personalMoodFilter;
-              const projMatch =
-                personalProjectFilter === "all" || item.projectId === personalProjectFilter;
-              return moodMatch && projMatch;
-            });
-
+          {personal ? (() => {
             if (!(state.anonymousPosts ?? []).length) {
               return (
                 <p className="personal-share-empty">
@@ -325,18 +337,12 @@ export function AnonymousSharePage() {
 
             return (
               <div className="personal-share-list">
-                {personalPosts.map((item) => {
+                {personalPosts.slice(start, start + POSTS_PER_PAGE).map((item) => {
                   const moodLabel = normalizeMoodLabel(item.topic);
                   const communityThread = (state.communityShares ?? []).find(
                     (share) => share.id === item.id
                   );
-                  const teamThread = (state.teamDiscussions ?? []).find(
-                    (disc) => disc.sourcePostId === item.id
-                  );
-                  const syncedComments = [
-                    ...(communityThread?.comments ?? []),
-                    ...(teamThread?.comments ?? []),
-                  ];
+                  const syncedComments = communityThread?.comments ?? [];
                   return (
                     <article className="personal-share-card" key={item.id}>
                       <div className="personal-share-meta">
@@ -346,14 +352,13 @@ export function AnonymousSharePage() {
                         {item.projectName && (
                           <span className="team-project-pill">{item.projectName}</span>
                         )}
-                        {item.relatedTaskTitle && (
-                          <span className="team-task-pill">Task: {item.relatedTaskTitle}</span>
-                        )}
-                        {item.shareWithTeam && (
-                          <span className="response-match-badge">Đã mở trao đổi nhóm</span>
-                        )}
                       </div>
-                      <p>{item.content}</p>
+                      {item.relatedTaskTitle && (
+                        <div className="personal-share-task">
+                          <strong>Công việc:</strong> {item.relatedTaskTitle}
+                        </div>
+                      )}
+                      <p className="team-post-content">{item.content}</p>
                       {syncedComments.length > 0 && (
                         <div className="team-comments-block" style={{ marginBottom: 12 }}>
                           <div className="team-comments-title">
@@ -379,8 +384,7 @@ export function AnonymousSharePage() {
                           type="button"
                           onClick={() => {
                             setAnonymousPost(item);
-                            setResponses(createMockResponses(item));
-                            navigate("/support/anonymous/responses");
+                            navigate("/support/anonymous/responses?postId=" + encodeURIComponent(item.id));
                           }}
                         >
                           <MessageCircleMore size={15} /> Xem phản hồi đồng cảm
@@ -391,15 +395,10 @@ export function AnonymousSharePage() {
                 })}
               </div>
             );
-          })()}
-        </section>
-
-        <section className="sample-share-section">
-          <header>
-            <h2>Chia sẻ ẩn danh từ cộng đồng</h2>
-          </header>
+          })() : (
           <div className="team-discussion-list">
-            {(state.communityShares ?? []).map((item) => {
+            {!state.communityShares?.length && <p className="personal-share-empty">Chưa có bài viết công khai.</p>}
+            {publicPosts.slice(start, start + POSTS_PER_PAGE).map((item) => {
               const draft = communityCommentDrafts[item.id] ?? "";
               const authorDraft = communityAuthorDrafts[item.id] ?? "";
               const commentErr = communityCommentErrors[item.id] ?? "";
@@ -508,6 +507,8 @@ export function AnonymousSharePage() {
               );
             })}
           </div>
+          )}
+          <PostPagination page={page} pageCount={pageCount} onChange={changePage} />
         </section>
       </div>
     </main>
