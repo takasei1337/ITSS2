@@ -1,3 +1,4 @@
+import { t, language, projectText, authorLabel } from "../i18n";
 import {
   Check,
   EyeOff,
@@ -45,7 +46,7 @@ export function TeamDiscussionPage() {
       type="button"
       onClick={() => setDraft({ projectId: projectFilter === "all" ? "" : projectFilter, content: "" })}
     >
-      <Plus size={17} /> Tạo chia sẻ mới
+      <Plus size={17} /> {t("Tạo chia sẻ mới")}
     </button>
   );
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
@@ -59,14 +60,14 @@ export function TeamDiscussionPage() {
 
   const filterOptions = useMemo(() => {
     const options = [
-      { value: "all", label: "Tất cả dự án" },
+      { value: "all", label: t("Tất cả dự án") },
       ...state.projects.map((project) => ({
         value: project.id,
-        label: project.name,
+        label: projectText(project, project.name),
       })),
     ];
     return options;
-  }, [state.projects]);
+  }, [state.projects, language]);
 
   const visibleDiscussions = useMemo(() => {
     if (projectFilter === "all") return discussions;
@@ -98,7 +99,7 @@ export function TeamDiscussionPage() {
       .filter(Boolean);
 
     const unique = [...new Set(["Thành viên ẩn danh", "Thành viên trong nhóm", ...members])];
-    return unique.map((name) => ({ value: name, label: name }));
+    return unique.map((name) => ({ value: name, label: authorLabel(name) }));
   };
 
   const submitComment = (discussionId: string) => {
@@ -122,7 +123,7 @@ export function TeamDiscussionPage() {
     <main className="support-page">
       <div className="support-container">
         <PageHeading
-          title="Trao đổi nhóm"
+          title={t("Trao đổi nhóm")}
         />
 
         <section className="privacy-card">
@@ -130,22 +131,22 @@ export function TeamDiscussionPage() {
             <EyeOff />
           </span>
           <div>
-            <h2>Trao đổi ẩn danh trong dự án</h2>
+            <h2>{t("Trao đổi ẩn danh trong dự án")}</h2>
             <p>
-              Bài viết mới chỉ xuất hiện trong nhóm của dự án bạn chọn, dưới tên <strong>Thành viên ẩn danh</strong>.
+              {t("Bài viết mới chỉ xuất hiện trong nhóm của dự án bạn chọn, dưới tên")} <strong>{t("Thành viên ẩn danh")}</strong>.
             </p>
           </div>
           <ShieldCheck />
         </section>
 
         <div className="team-filter-bar">
-          <span>{visibleDiscussions.length} bài trao đổi</span>
+          <span>{visibleDiscussions.length} {t("bài trao đổi")}</span>
           <DropdownSelect
             value={projectFilter}
             onChange={selectProject}
             options={filterOptions}
-            ariaLabel="Lọc trao đổi theo dự án"
-            searchPlaceholder="Tìm dự án..."
+            ariaLabel={t("Lọc trao đổi theo dự án")}
+            searchPlaceholder={t("Tìm dự án...")}
             icon={<Filter size={16} />}
           />
           {!draft && createButton}
@@ -159,42 +160,42 @@ export function TeamDiscussionPage() {
             selectProject(draft.projectId);
             setDraft(null);
           }}>
-            <h2>Tạo chia sẻ mới</h2>
+            <h2>{t("Tạo chia sẻ mới")}</h2>
             {state.projects.length ? (
               <div className="form-field">
-                <span>Dự án</span>
-                <DropdownSelect fullWidth ariaLabel="Dự án nhận bài viết"
-                  searchPlaceholder="Tìm dự án..." placeholder="Chọn dự án"
+                <span>{t("Dự án")}</span>
+                <DropdownSelect fullWidth ariaLabel={t("Dự án nhận bài viết")}
+                  searchPlaceholder={t("Tìm dự án...")} placeholder={t("Chọn dự án")}
                   options={filterOptions.slice(1)} value={draft.projectId}
                   onChange={projectId => setDraft({ ...draft, projectId })} />
               </div>
-            ) : <p>Bạn cần tạo dự án trước khi đăng bài trong nhóm.</p>}
-            <label className="form-field">Nội dung trao đổi
-              <textarea rows={4} autoFocus placeholder="Bạn muốn trao đổi gì với nhóm?"
+            ) : <p>{t("Bạn cần tạo dự án trước khi đăng bài trong nhóm.")}</p>}
+            <label className="form-field">{t("Nội dung trao đổi")}
+              <textarea rows={4} autoFocus placeholder={t("Bạn muốn trao đổi gì với nhóm?")}
                 value={draft.content} onChange={event => setDraft({ ...draft, content: event.target.value })} />
             </label>
             <div className="team-empty-actions">
-              <button type="button" className="button secondary" onClick={() => setDraft(null)}>Hủy</button>
+              <button type="button" className="button secondary" onClick={() => setDraft(null)}>{t("Hủy")}</button>
               <button className="button primary" disabled={!draft.projectId || !draft.content.trim()}>
-                <Send size={16} /> Đăng vào nhóm
+                <Send size={16} /> {t("Đăng vào nhóm")}
               </button>
             </div>
           </form>
         )}
         {!!hiddenPosts.length && (
           <details className="team-discussion-card team-hidden">
-            <summary>Bài đã gỡ khỏi nhóm ({hiddenPosts.length})</summary>
+            <summary>{t("Bài đã gỡ khỏi nhóm (")}{hiddenPosts.length})</summary>
             {hiddenPosts.map(post => <div key={post.id}>
-              <p className="team-post-content">{post.content}</p>
+              <p className="team-post-content">{post.id === "team-post-1" ? t(post.content) : post.content}</p>
               <button type="button" className="button secondary small-btn" onClick={() => restoreTeamPost(post.id)}>
-                Chia sẻ lại
+                {t("Chia sẻ lại")}
               </button>
             </div>)}
           </details>
         )}
 
         {visibleDiscussions.length ? (
-          <section ref={listRef} tabIndex={-1} className="team-discussion-list" aria-label="Danh sách trao đổi nhóm">
+          <section ref={listRef} tabIndex={-1} className="team-discussion-list" aria-label={t("Danh sách trao đổi nhóm")}>
             {visibleDiscussions.slice(start, start + POSTS_PER_PAGE).map((post) => {
               const draft = commentDrafts[post.id] ?? "";
               const error = commentErrors[post.id] ?? "";
@@ -210,9 +211,9 @@ export function TeamDiscussionPage() {
                       </span>
                       <div>
                         <div className="team-author-title">
-                          <strong>{post.authorAlias}</strong>
+                          <strong>{t(post.authorAlias)}</strong>
                         </div>
-                        <small>{post.createdAt}</small>
+                        <small>{t(post.createdAt)}</small>
                       </div>
                     </div>
 
@@ -222,17 +223,17 @@ export function TeamDiscussionPage() {
                         className="team-unshare-btn"
                         onClick={() => unsharePostFromTeam(post.id)}
                       >
-                        <Trash2 size={14} /> Ngừng chia sẻ
+                        <Trash2 size={14} /> {t("Ngừng chia sẻ")}
                       </button>
                     )}
                   </header>
 
-                  <p className="team-post-content">{post.content}</p>
+                  <p className="team-post-content">{post.id === "team-post-1" ? t(post.content) : post.content}</p>
 
                   <div className="team-comments-block">
                     <div className="team-comments-title">
                       <MessageCircleMore size={15} />
-                      <span>Bình luận trong nhóm ({post.comments.length})</span>
+                      <span>{t("Bình luận trong nhóm (")}{post.comments.length})</span>
                     </div>
 
                     {post.comments.length ? (
@@ -240,37 +241,37 @@ export function TeamDiscussionPage() {
                         {post.comments.map((comment) => (
                           <li className="team-comment-item" key={comment.id}>
                             <div className="team-comment-meta">
-                              <strong>{comment.authorName}</strong>
-                              <small>{comment.createdAt}</small>
+                              <strong>{authorLabel(comment.authorName)}</strong>
+                              <small>{t(comment.createdAt)}</small>
                             </div>
-                            <p>{comment.content}</p>
+                            <p>{/^(team|community)-comment-\d{1,3}$/.test(comment.id) ? t(comment.content) : comment.content}</p>
                             <button
                               type="button"
                               className={`team-comment-helpful ${comment.helpful ? "active" : ""}`}
                               onClick={() => toggleTeamCommentHelpful(post.id, comment.id)}
                             >
                               {comment.helpful ? <Check size={13} /> : <Heart size={13} />}
-                              {comment.helpful ? "Hữu ích" : "Đánh dấu hữu ích"}
+                              {comment.helpful ? t("Hữu ích") : t("Đánh dấu hữu ích")}
                             </button>
                           </li>
                         ))}
                       </ul>
                     ) : (
                       <p className="team-no-comments">
-                        Chưa có bình luận nào. Hãy gửi lời động viên hoặc góp ý đầu tiên cho đồng đội nhé.
+                        {t("Chưa có bình luận nào. Hãy gửi lời động viên hoặc góp ý đầu tiên cho đồng đội nhé.")}
                       </p>
                     )}
 
                     <div className="team-comment-form">
                       <div className="team-comment-author-row">
-                        <span>Bình luận với tên</span>
+                        <span>{t("Bình luận với tên")}</span>
                         <DropdownSelect
                           value={authorChoice}
                           onChange={(nextName) =>
                             setCommenterNames((prev) => ({ ...prev, [post.id]: nextName }))
                           }
                           options={memberOptions}
-                          ariaLabel="Chọn tên hiển thị khi bình luận"
+                          ariaLabel={t("Chọn tên hiển thị khi bình luận")}
                           size="compact"
                           minMenuWidth={200}
                         />
@@ -283,17 +284,17 @@ export function TeamDiscussionPage() {
                             setCommentDrafts((prev) => ({ ...prev, [post.id]: event.target.value }));
                             setCommentErrors((prev) => ({ ...prev, [post.id]: "" }));
                           }}
-                          placeholder="Viết góp ý, chia sẻ kinh nghiệm hoặc lời động viên..."
+                          placeholder={t("Viết góp ý, chia sẻ kinh nghiệm hoặc lời động viên...")}
                         />
                         <button
                           type="button"
                           className="button support small-btn"
                           onClick={() => submitComment(post.id)}
                         >
-                          <Send size={15} /> Gửi bình luận
+                          <Send size={15} /> {t("Gửi bình luận")}
                         </button>
                       </div>
-                      <FieldError>{error}</FieldError>
+                      <FieldError>{t(error)}</FieldError>
                     </div>
                   </div>
                 </article>
@@ -308,17 +309,17 @@ export function TeamDiscussionPage() {
         ) : (
           !draft && <EmptyState
             icon={<UsersRound />}
-            title="Chưa có bài chia sẻ nào cho bộ lọc này"
+            title={t("Chưa có bài chia sẻ nào cho bộ lọc này")}
             description={
               projectFilter === "all"
-                ? "Tạo chia sẻ mới và chọn dự án để bắt đầu trao đổi với nhóm."
-                : "Dự án này chưa có bài trao đổi ẩn danh nào. Bạn có thể chuyển sang xem tất cả dự án hoặc tạo chia sẻ mới."
+                ? t("Tạo chia sẻ mới và chọn dự án để bắt đầu trao đổi với nhóm.")
+                : t("Dự án này chưa có bài trao đổi ẩn danh nào. Bạn có thể chuyển sang xem tất cả dự án hoặc tạo chia sẻ mới.")
             }
             action={
               <div className="team-empty-actions">
                 {projectFilter !== "all" && (
                   <button className="button secondary" type="button" onClick={() => selectProject("all")}>
-                    Xem tất cả dự án
+                    {t("Xem tất cả dự án")}
                   </button>
                 )}
                 {createButton}

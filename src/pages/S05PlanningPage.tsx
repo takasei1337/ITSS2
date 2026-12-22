@@ -1,3 +1,4 @@
+import { t, taskGuide, generated, taskName, requirementName } from "../i18n";
 import {
   CalendarClock,
   CheckSquare,
@@ -106,7 +107,7 @@ export function PlanningPage({ projectId }: { projectId: string }) {
 
   const assigneeOptions = useMemo(
     () => [
-      { value: "", label: "Chưa phân công" },
+      { value: "", label: t("Chưa phân công") },
       ...members.map((name) => ({ value: name, label: name })),
     ],
     [members]
@@ -151,28 +152,28 @@ export function PlanningPage({ projectId }: { projectId: string }) {
   return (
     <>
       <PageHeading
-        title="Kế hoạch và phân công"
+        title={t("Kế hoạch và phân công")}
       />
 
       <section className="planning-summary">
         <div>
           <strong>{project.requirements.filter((item) => item.priority === "must").length}</strong>
-          <span>Tính năng bắt buộc</span>
+          <span>{t("Tính năng bắt buộc")}</span>
         </div>
         <div>
           <strong>{tasks.length}</strong>
-          <span>Công việc đã tạo</span>
+          <span>{t("Công việc đã tạo")}</span>
         </div>
         <div className={unassigned ? "attention" : ""}>
           <strong>{unassigned}</strong>
-          <span>Chưa phân công</span>
+          <span>{t("Chưa phân công")}</span>
         </div>
       </section>
 
       <section className="task-table-card">
         <header className="task-table-header-row">
           <div>
-            <h2>Danh sách công việc</h2>
+            <h2>{t("Danh sách công việc")}</h2>
           </div>
           <div className="task-table-header-actions">
             <button
@@ -190,32 +191,32 @@ export function PlanningPage({ projectId }: { projectId: string }) {
                 }
               }}
             >
-              <Sparkles size={15} /> Gợi ý việc tuần đầu
+              <Sparkles size={15} /> {t("Gợi ý việc tuần đầu")}
             </button>
             <button
               className="button secondary small-btn"
               type="button"
               onClick={() => saveTasks(distributeTaskDueDates(tasks, project.targetDate))}
             >
-              <CalendarClock size={15} /> Phân bổ hạn tự động
+              <CalendarClock size={15} /> {t("Phân bổ hạn tự động")}
             </button>
           </div>
         </header>
 
         <div className="task-add">
-          <input aria-label="Thêm thành viên" value={member} placeholder="Tên thành viên, ví dụ An, Bình"
+          <input aria-label={t("Thêm thành viên")} value={member} placeholder={t("Tên thành viên, ví dụ An, Bình")}
             onChange={event => {
               setMember(event.target.value);
               setMemberNotice("");
             }}
             onKeyDown={event => event.key === "Enter" && addMember()} />
-          <button type="button" className="button secondary" disabled={!member.trim()} onClick={addMember}>Thêm thành viên</button>
+          <button type="button" className="button secondary" disabled={!member.trim()} onClick={addMember}>{t("Thêm thành viên")}</button>
         </div>
-        {memberNotice && <p className="planning-notice" role="status">{memberNotice}</p>}
+        {memberNotice && <p className="planning-notice" role="status">{generated(memberNotice)}</p>}
         <div className="task-add">
           <input
             ref={taskInput}
-            aria-label="Tên công việc mới"
+            aria-label={t("Tên công việc mới")}
             aria-invalid={missingTitle}
             aria-describedby={missingTitle ? "task-title-error" : undefined}
             value={newTitle}
@@ -224,22 +225,22 @@ export function PlanningPage({ projectId }: { projectId: string }) {
               setNewTitle(event.target.value);
             }}
             onKeyDown={(event) => event.key === "Enter" && addTask()}
-            placeholder="Thêm công việc mới..."
+            placeholder={t("Thêm công việc mới...")}
           />
           <button className="button secondary" type="button" onClick={addTask}>
-            <Plus size={17} /> Thêm công việc
+            <Plus size={17} /> {t("Thêm công việc")}
           </button>
         </div>
 
-        {missingTitle && <p id="task-title-error" role="alert" className="planning-notice field-error">Hãy nhập tên công việc trước khi thêm.</p>}
+        {missingTitle && <p id="task-title-error" role="alert" className="planning-notice field-error">{t("Hãy nhập tên công việc trước khi thêm.")}</p>}
         <div className="task-table" role="table">
           <div className="task-row task-head" role="row">
-            <span>Công việc</span>
-            <span>Người phụ trách</span>
-            <span>Hạn</span>
-            <span>Ưu tiên</span>
-            <span>Trạng thái</span>
-            <span>Thao tác</span>
+            <span>{t("Công việc")}</span>
+            <span>{t("Người phụ trách")}</span>
+            <span>{t("Hạn")}</span>
+            <span>{t("Ưu tiên")}</span>
+            <span>{t("Trạng thái")}</span>
+            <span>{t("Thao tác")}</span>
           </div>
 
           {tasks.map((task) => {
@@ -248,10 +249,10 @@ export function PlanningPage({ projectId }: { projectId: string }) {
             return (
               <div className={`task-item-group ${task.id === selectedId ? "task-target" : ""} ${expanded ? "expanded" : ""}`} key={task.id}>
                 <div className="task-row" role="row">
-                  <EditableTitle id={task.id} title={task.title} onSave={title => updateTask(task.id, { title })} />
+                  <EditableTitle id={task.id} title={taskName(task)} onSave={title => updateTask(task.id, { title, fromTemplate: false })} />
 
                   <DropdownSelect
-                    ariaLabel="Người phụ trách"
+                    ariaLabel={t("Người phụ trách")}
                     value={task.assigneeName ?? ""}
                     onChange={(nextAssignee) => updateTask(task.id, { assigneeName: nextAssignee })}
                     options={assigneeOptions}
@@ -264,25 +265,25 @@ export function PlanningPage({ projectId }: { projectId: string }) {
                   <AccessibleDateField
                     value={task.dueDate}
                     onChange={(dueDate) => updateTask(task.id, { dueDate })}
-                    label={`Hạn hoàn thành của ${task.title}`}
+                    label={`${t("Hạn hoàn thành của")} ${taskName(task)}`}
                   />
 
                   <DropdownSelect
-                    ariaLabel="Mức ưu tiên"
+                    ariaLabel={t("Mức ưu tiên")}
                     value={task.priority}
                     onChange={(nextPriority) => updateTask(task.id, { priority: nextPriority })}
-                    options={priorityOptions}
+                    options={priorityOptions.map(option => ({ ...option, label: t(option.label) }))}
                     size="compact"
                     fullWidth
                     minMenuWidth={120}
                   />
 
                   <DropdownSelect
-                    ariaLabel="Trạng thái"
+                    ariaLabel={t("Trạng thái")}
                     className={"state-" + task.status}
                     value={task.status}
                     onChange={(nextStatus) => updateTask(task.id, { status: nextStatus })}
-                    options={statusOptions}
+                    options={statusOptions.map(option => ({ ...option, label: t(option.label) }))}
                     size="compact"
                     fullWidth
                     minMenuWidth={150}
@@ -293,17 +294,17 @@ export function PlanningPage({ projectId }: { projectId: string }) {
                       type="button"
                       className={`row-detail-toggle ${expanded ? "active" : ""}`}
                       aria-expanded={expanded}
-                      aria-label={`Chi tiết ${task.title}`}
-                      title="Cách thực hiện & tiêu chí hoàn thành"
+                      aria-label={`${t("Chi tiết")} ${taskName(task)}`}
+                      title={t("Cách thực hiện & tiêu chí hoàn thành")}
                       onClick={() => toggleExpand(task.id)}
                     >
-                      <span>Chi tiết</span>
+                      <span>{t("Chi tiết")}</span>
                       <ChevronDown size={14} />
                     </button>
                     <button
                       className="row-delete"
                       type="button"
-                      aria-label={`Xóa ${task.title}`}
+                      aria-label={`${t("Xóa")} ${taskName(task)}`}
                       onClick={() => saveTasks(tasks.filter((item) => item.id !== task.id))}
                     >
                       <Trash2 size={16} />
@@ -314,65 +315,66 @@ export function PlanningPage({ projectId }: { projectId: string }) {
                 {expanded && (
                   <div className="task-detail-drawer">
                     <div className="form-field" style={{ gridColumn: "1 / -1", minWidth: 0 }}>
-                      <span>Yêu cầu liên quan</span>
+                      <span>{t("Yêu cầu liên quan")}</span>
                       <DropdownSelect
                         fullWidth
                         wrapLabels
-                        ariaLabel="Yêu cầu liên quan"
+                        ariaLabel={t("Yêu cầu liên quan")}
                         value={taskRequirementId({ ...project, tasks }, task) ?? ""}
                         onChange={value => updateTask(task.id, { requirementId: value })}
                         options={[
-                          { value: "", label: "Chưa liên kết" },
-                          ...project.requirements.map(req => ({ value: req.id, label: req.title })),
+                          { value: "", label: t("Chưa liên kết") },
+                          ...project.requirements.map(req => ({ value: req.id, label: requirementName(req) })),
                         ]}
                       />
                     </div>
                     <div className="task-detail-col">
                       <label className="task-detail-label">
                         <span>
-                          <ListOrdered size={15} /> Cách thực hiện (mỗi dòng 1 bước)
+                          <ListOrdered size={15} /> {t("Cách thực hiện (mỗi dòng 1 bước)")}
                         </span>
                         <textarea
                           rows={3}
-                          value={steps.join("\n")}
+                          value={steps.map(step => taskGuide(task, "howToSteps", step)).join("\n")}
                           onChange={(event) =>
                             updateTask(task.id, {
+                              editedGuide: { ...task.editedGuide, howToSteps: true },
                               howToSteps: event.target.value
                                 .split("\n")
                                 .map((line) => line.replace(/^\d+\.\s*/, "")),
                             })
                           }
-                          placeholder="Nhập các bước ngắn gọn để thực hiện nhiệm vụ này..."
+                          placeholder={t("Nhập các bước ngắn gọn để thực hiện nhiệm vụ này...")}
                         />
                       </label>
                     </div>
                     <div className="task-detail-col">
                       <label className="task-detail-label">
                         <span>
-                          <CheckSquare size={15} /> Tiêu chí hoàn thành (điều kiện để tick xong)
+                          <CheckSquare size={15} /> {t("Tiêu chí hoàn thành (điều kiện để tick xong)")}
                         </span>
                         <textarea
                           rows={3}
-                          value={task.acceptanceCriteria ?? ""}
+                          value={taskGuide(task, "acceptanceCriteria", task.acceptanceCriteria)}
                           onChange={(event) =>
-                            updateTask(task.id, { acceptanceCriteria: event.target.value })
+                            updateTask(task.id, { acceptanceCriteria: event.target.value, editedGuide: { ...task.editedGuide, acceptanceCriteria: true } })
                           }
-                          placeholder="Ví dụ: Chạy được luồng chính, lưu dữ liệu ổn định và không lỗi giao diện."
+                          placeholder={t("Ví dụ: Chạy được luồng chính, lưu dữ liệu ổn định và không lỗi giao diện.")}
                         />
                       </label>
                     </div>
                     <div className="task-detail-col full-span">
                       <label className="task-detail-label">
                         <span>
-                          <Lightbulb size={15} /> Mẹo cho người mới khi bắt đầu
+                          <Lightbulb size={15} /> {t("Mẹo cho người mới khi bắt đầu")}
                         </span>
                         <input
                           type="text"
-                          value={task.beginnerTip ?? ""}
+                          value={taskGuide(task, "beginnerTip", task.beginnerTip)}
                           onChange={(event) =>
-                            updateTask(task.id, { beginnerTip: event.target.value })
+                            updateTask(task.id, { beginnerTip: event.target.value, editedGuide: { ...task.editedGuide, beginnerTip: true } })
                           }
-                          placeholder="Gợi ý ngắn giúp thành viên mới không bị vướng ở bước đầu..."
+                          placeholder={t("Gợi ý ngắn giúp thành viên mới không bị vướng ở bước đầu...")}
                         />
                       </label>
                     </div>

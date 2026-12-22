@@ -1,3 +1,4 @@
+import { t, generated, language, taskName, projectText, authorLabel } from "../i18n";
 import { POSTS_PER_PAGE, PostPagination } from "../components/PostPagination";
 import {
   BookOpen,
@@ -84,19 +85,19 @@ export function AnonymousSharePage() {
 
   const moodOptions = MOOD_OPTIONS.map((mood) => ({
     value: mood,
-    label: mood,
+    label: t(mood),
     icon: moodIcons[mood],
   }));
 
   const projectOptions = useMemo(
     () => [
-      { value: "", label: "Chung" },
+      { value: "", label: t("Chung") },
       ...state.projects.map((project) => ({
         value: project.id,
-        label: project.name,
+        label: projectText(project, project.name),
       })),
     ],
-    [state.projects]
+    [state.projects, language]
   );
 
   const selectedProject = state.projects.find((project) => project.id === selectedProjectId);
@@ -104,13 +105,13 @@ export function AnonymousSharePage() {
   const taskOptions = useMemo(() => {
     const tasks = selectedProject?.tasks ?? [];
     return [
-      { value: "", label: "Không gắn với công việc cụ thể" },
+      { value: "", label: t("Không gắn với công việc cụ thể") },
       ...tasks.map((task) => ({
         value: task.id,
-        label: task.title,
+        label: taskName(task),
       })),
     ];
-  }, [selectedProject]);
+  }, [selectedProject, language]);
 
   const handleProjectChange = (nextProjectId: string) => {
     setSelectedProjectId(nextProjectId);
@@ -155,7 +156,7 @@ export function AnonymousSharePage() {
     <main className="support-page">
       <div className="support-container">
         <PageHeading
-          title="Chia sẻ cảm xúc"
+          title={t("Chia sẻ cảm xúc")}
           actions={
             <div className="heading-actions">
               <button
@@ -163,7 +164,7 @@ export function AnonymousSharePage() {
                 type="button"
                 onClick={() => navigate("/support/anonymous/team")}
               >
-                <UsersRound size={16} /> Trao đổi nhóm
+                <UsersRound size={16} /> {t("Trao đổi nhóm")}
               </button>
             </div>
           }
@@ -174,46 +175,46 @@ export function AnonymousSharePage() {
             <EyeOff />
           </span>
           <div>
-            <h2>Chia sẻ ẩn danh</h2>
-            <p>Bài đăng cộng đồng không hiển thị tên, dự án hay công việc của bạn.</p>
+            <h2>{t("Chia sẻ ẩn danh")}</h2>
+            <p>{t("Bài đăng cộng đồng không hiển thị tên, dự án hay công việc của bạn.")}</p>
           </div>
           <ShieldCheck />
         </section>
 
         <section className="share-form-card">
           <div className="form-field">
-            <span>Tâm trạng hiện tại</span>
+            <span>{t("Tâm trạng hiện tại")}</span>
             <DropdownSelect
               value={topic}
               onChange={setTopic}
               options={moodOptions}
-              ariaLabel="Tâm trạng hiện tại"
+              ariaLabel={t("Tâm trạng hiện tại")}
               fullWidth
             />
           </div>
 
           <div className="form-grid">
             <div className="form-field">
-              <span>Dự án đang thực hiện</span>
+              <span>{t("Dự án đang thực hiện")}</span>
               <DropdownSelect
                 value={selectedProjectId}
                 onChange={handleProjectChange}
                 options={projectOptions}
-                ariaLabel="Dự án liên quan"
-                searchPlaceholder="Tìm dự án..."
+                ariaLabel={t("Dự án liên quan")}
+                searchPlaceholder={t("Tìm dự án...")}
                 fullWidth
               />
             </div>
 
             <div className="form-field">
-              <span>Công việc / tình huống liên quan</span>
+              <span>{t("Công việc / tình huống liên quan")}</span>
               <DropdownSelect
                 value={relatedTaskId}
                 onChange={setRelatedTaskId}
                 disabled={!selectedProject}
                 options={taskOptions}
-                ariaLabel="Công việc liên quan"
-                searchPlaceholder="Tìm công việc..."
+                ariaLabel={t("Công việc liên quan")}
+                searchPlaceholder={t("Tìm công việc...")}
                 wrapLabels
                 fullWidth
               />
@@ -222,7 +223,7 @@ export function AnonymousSharePage() {
 
           <label className="form-field">
             <span>
-              Bạn đang gặp điều gì? <b>*</b>
+              {t("Bạn đang gặp điều gì?")} <b>*</b>
             </span>
             <textarea
               autoFocus
@@ -234,14 +235,14 @@ export function AnonymousSharePage() {
                 setContent(event.target.value);
                 setError("");
               }}
-              placeholder="Ví dụ: Mình đã lên kế hoạch nhưng càng làm càng thấy áp lực vì sắp đến hạn..."
+              placeholder={t("Ví dụ: Mình đã lên kế hoạch nhưng càng làm càng thấy áp lực vì sắp đến hạn...")}
             />
-            <small className="character-count" id="share-length">{characterCount}/1000 ký tự</small>
-            <FieldError>{contentError}</FieldError>
+            <small className="character-count" id="share-length">{characterCount}{t("/1000 ký tự")}</small>
+            <FieldError>{generated(contentError)}</FieldError>
           </label>
 
           <fieldset>
-            <legend>Bạn muốn nhận phản hồi như thế nào?</legend>
+            <legend>{t("Bạn muốn nhận phản hồi như thế nào?")}</legend>
             <div className="response-type-grid">
               {responseTypes.map((item) => (
                 <label className={desiredResponse === item.id ? "selected" : ""} key={item.id}>
@@ -254,8 +255,8 @@ export function AnonymousSharePage() {
                   />
                   <HeartHandshake />
                   <span>
-                    <strong>{item.title}</strong>
-                    <small>{item.description}</small>
+                    <strong>{t(item.title)}</strong>
+                    <small>{t(item.description)}</small>
                   </span>
                 </label>
               ))}
@@ -267,44 +268,44 @@ export function AnonymousSharePage() {
         <div className="support-actions end">
           <button className="button support" type="button" disabled={submitting || overLimit} onClick={submit}>
             {submitting ? (
-              "Đang đăng..."
+              t("Đang đăng...")
             ) : (
               <>
-                <Send /> Đăng ẩn danh
+                <Send /> {t("Đăng ẩn danh")}
               </>
             )}
           </button>
         </div>
 
-        <section ref={listRef} tabIndex={-1} className="personal-share-section" aria-label="Danh sách bài viết">
+        <section ref={listRef} tabIndex={-1} className="personal-share-section" aria-label={t("Danh sách bài viết")}>
           <header className="personal-share-head">
-            <div className="post-switch" role="group" aria-label="Chọn danh sách bài viết">
-              <button type="button" aria-pressed={personal} onClick={() => setPersonal(true)}>Bài viết cá nhân</button>
-              <button type="button" aria-pressed={!personal} onClick={() => setPersonal(false)}>Bài viết công khai</button>
+            <div className="post-switch" role="group" aria-label={t("Chọn danh sách bài viết")}>
+              <button type="button" aria-pressed={personal} onClick={() => setPersonal(true)}>{t("Bài viết cá nhân")}</button>
+              <button type="button" aria-pressed={!personal} onClick={() => setPersonal(false)}>{t("Bài viết công khai")}</button>
             </div>
             {personal && (state.anonymousPosts ?? []).length > 0 && (
               <div className="personal-share-filters">
                 <DropdownSelect
                   value={personalMoodFilter}
                   onChange={value => { setPersonalMoodFilter(value); setPersonalPage(1); }}
-                  ariaLabel="Lọc chia sẻ cá nhân theo cảm xúc"
+                  ariaLabel={t("Lọc chia sẻ cá nhân theo cảm xúc")}
                   icon={<Filter size={15} />}
                   options={[
-                    { value: "all", label: "Tất cả cảm xúc" },
+                    { value: "all", label: t("Tất cả cảm xúc") },
                     ...MOOD_OPTIONS.map((mood) => ({
                       value: normalizeMoodLabel(mood),
-                      label: mood,
+                      label: t(mood),
                     })),
                   ]}
                 />
                 <DropdownSelect
                   value={personalProjectFilter}
                   onChange={value => { setPersonalProjectFilter(value); setPersonalPage(1); }}
-                  ariaLabel="Lọc chia sẻ cá nhân theo dự án"
-                  searchPlaceholder="Tìm dự án..."
+                  ariaLabel={t("Lọc chia sẻ cá nhân theo dự án")}
+                  searchPlaceholder={t("Tìm dự án...")}
                   options={[
-                    { value: "all", label: "Tất cả dự án" },
-                    ...state.projects.map((proj) => ({ value: proj.id, label: proj.name })),
+                    { value: "all", label: t("Tất cả dự án") },
+                    ...state.projects.map((proj) => ({ value: proj.id, label: projectText(proj, proj.name) })),
                   ]}
                 />
                 {(personalMoodFilter !== "all" || personalProjectFilter !== "all") && (
@@ -312,7 +313,7 @@ export function AnonymousSharePage() {
                     setPersonalPage(1);
                     setPersonalMoodFilter("all");
                     setPersonalProjectFilter("all");
-                  }}>Xóa bộ lọc</button>
+                  }}>{t("Xóa bộ lọc")}</button>
                 )}
               </div>
             )}
@@ -322,7 +323,7 @@ export function AnonymousSharePage() {
             if (!(state.anonymousPosts ?? []).length) {
               return (
                 <p className="personal-share-empty">
-                  Chưa có bài viết cá nhân nào. Khi bạn bấm “Đăng ẩn danh”, bài viết sẽ được lưu tại đây để xem lại và lọc theo cảm xúc hoặc dự án.
+                  {t("Chưa có bài viết cá nhân nào. Khi bạn bấm “Đăng ẩn danh”, bài viết sẽ được lưu tại đây để xem lại và lọc theo cảm xúc hoặc dự án.")}
                 </p>
               );
             }
@@ -330,7 +331,7 @@ export function AnonymousSharePage() {
             if (!personalPosts.length) {
               return (
                 <p className="personal-share-empty">
-                  Không có bài viết cá nhân nào khớp bộ lọc hiện tại.
+                  {t("Không có bài viết cá nhân nào khớp bộ lọc hiện tại.")}
                 </p>
               );
             }
@@ -347,32 +348,32 @@ export function AnonymousSharePage() {
                     <article className="personal-share-card" key={item.id}>
                       <div className="personal-share-meta">
                         <span className="sample-mood-tag">
-                          {moodIcons[moodLabel]} {moodLabel}
+                          {moodIcons[moodLabel]} {t(moodLabel)}
                         </span>
                         {item.projectName && (
-                          <span className="team-project-pill">{item.projectName}</span>
+                          <span className="team-project-pill">{item.projectId === "group-capstone" ? t(item.projectName) : item.projectName}</span>
                         )}
                       </div>
                       {item.relatedTaskTitle && (
                         <div className="personal-share-task">
-                          <strong>Công việc:</strong> {item.relatedTaskTitle}
+                          <strong>{t("Công việc:")}</strong> {generated(item.relatedTaskTitle)}
                         </div>
                       )}
-                      <p className="team-post-content">{item.content}</p>
+                      <p className="team-post-content">{/^community-share-\d{1,3}$/.test(item.id) ? t(item.content) : item.content}</p>
                       {syncedComments.length > 0 && (
                         <div className="team-comments-block" style={{ marginBottom: 12 }}>
                           <div className="team-comments-title">
                             <MessageCircleMore size={15} />
-                            <strong>Phản hồi đã nhận</strong>
+                            <strong>{t("Phản hồi đã nhận")}</strong>
                           </div>
                           <ul className="team-comment-list">
                             {syncedComments.map((comment) => (
                               <li key={comment.id} className="team-comment-item">
                                 <div className="team-comment-meta">
-                                  <strong>{comment.authorName}</strong>
-                                  <small>{comment.createdAt}</small>
+                                  <strong>{authorLabel(comment.authorName)}</strong>
+                                  <small>{t(comment.createdAt)}</small>
                                 </div>
-                                <p>{comment.content}</p>
+                                <p>{/^(team|community)-comment-\d{1,3}$/.test(comment.id) ? t(comment.content) : comment.content}</p>
                               </li>
                             ))}
                           </ul>
@@ -387,7 +388,7 @@ export function AnonymousSharePage() {
                             navigate("/support/anonymous/responses?postId=" + encodeURIComponent(item.id));
                           }}
                         >
-                          <MessageCircleMore size={15} /> Xem phản hồi đồng cảm
+                          <MessageCircleMore size={15} /> {t("Xem phản hồi đồng cảm")}
                         </button>
                       </div>
                     </article>
@@ -397,7 +398,7 @@ export function AnonymousSharePage() {
             );
           })() : (
           <div className="team-discussion-list">
-            {!state.communityShares?.length && <p className="personal-share-empty">Chưa có bài viết công khai.</p>}
+            {!state.communityShares?.length && <p className="personal-share-empty">{t("Chưa có bài viết công khai.")}</p>}
             {publicPosts.slice(start, start + POSTS_PER_PAGE).map((item) => {
               const draft = communityCommentDrafts[item.id] ?? "";
               const authorDraft = communityAuthorDrafts[item.id] ?? "";
@@ -411,20 +412,20 @@ export function AnonymousSharePage() {
                       </span>
                       <div>
                         <div className="team-author-title">
-                          <strong>Thành viên cộng đồng</strong>
-                          <span className="team-mood-pill">{item.mood}</span>
+                          <strong>{t("Thành viên cộng đồng")}</strong>
+                          <span className="team-mood-pill">{t(item.mood)}</span>
                         </div>
-                        <small>{item.createdAt}</small>
+                        <small>{t(item.createdAt)}</small>
                       </div>
                     </div>
                   </header>
 
-                  <p className="team-post-content">{item.content}</p>
+                  <p className="team-post-content">{/^community-share-\d{1,3}$/.test(item.id) ? t(item.content) : item.content}</p>
 
                   <div className="team-comments-block">
                     <div className="team-comments-title">
                       <MessageCircleMore size={15} />
-                      <strong>Phản hồi từ cộng đồng</strong>
+                      <strong>{t("Phản hồi từ cộng đồng")}</strong>
                     </div>
 
                     {item.comments.length > 0 ? (
@@ -432,24 +433,24 @@ export function AnonymousSharePage() {
                         {item.comments.map((comment) => (
                           <li key={comment.id} className="team-comment-item">
                             <div className="team-comment-meta">
-                              <strong>{comment.authorName}</strong>
-                              <small>{comment.createdAt}</small>
+                              <strong>{authorLabel(comment.authorName)}</strong>
+                              <small>{t(comment.createdAt)}</small>
                             </div>
-                            <p>{comment.content}</p>
+                            <p>{/^(team|community)-comment-\d{1,3}$/.test(comment.id) ? t(comment.content) : comment.content}</p>
                             <button
                               className={`team-comment-helpful ${comment.helpful ? "active" : ""}`}
                               type="button"
                               onClick={() => toggleCommunityCommentHelpful(item.id, comment.id)}
                             >
                               <Heart size={13} />{" "}
-                              {comment.helpful ? "Hữu ích" : "Đánh dấu hữu ích"}
+                              {comment.helpful ? t("Hữu ích") : t("Đánh dấu hữu ích")}
                             </button>
                           </li>
                         ))}
                       </ul>
                     ) : (
                       <p className="team-no-comments">
-                        Chưa có phản hồi nào. Hãy để lại một lời động viên hoặc góp ý!
+                        {t("Chưa có phản hồi nào. Hãy để lại một lời động viên hoặc góp ý!")}
                       </p>
                     )}
 
@@ -478,7 +479,7 @@ export function AnonymousSharePage() {
                               [item.id]: event.target.value,
                             }))
                           }
-                          placeholder="Tên hiển thị (để trống nếu muốn giữ 'Thành viên ẩn danh')"
+                          placeholder={t("Tên hiển thị (để trống nếu muốn giữ 'Thành viên ẩn danh')")}
                         />
                       </div>
                       <div className="team-comment-input-row">
@@ -494,13 +495,13 @@ export function AnonymousSharePage() {
                               setCommunityCommentErrors((prev) => ({ ...prev, [item.id]: "" }));
                             }
                           }}
-                          placeholder="Viết bình luận hoặc phản hồi chia sẻ cùng cộng đồng..."
+                          placeholder={t("Viết bình luận hoặc phản hồi chia sẻ cùng cộng đồng...")}
                         />
                         <button className="button secondary small-btn" type="submit">
-                          <Send size={15} /> Gửi phản hồi
+                          <Send size={15} /> {t("Gửi phản hồi")}
                         </button>
                       </div>
-                      <FieldError>{commentErr}</FieldError>
+                      <FieldError>{t(commentErr)}</FieldError>
                     </form>
                   </div>
                 </article>

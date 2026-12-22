@@ -1,3 +1,4 @@
+import { t, generated, requirementName } from "../i18n";
 import { useState } from "react";
 import type { Requirement } from "../types";
 import { requirementTitleError } from "../utils/project";
@@ -15,12 +16,12 @@ export function EditableTitle({ id, title, requirements, onSave }: Props) {
   const [notice, setNotice] = useState("");
   const value = draft ?? title;
   const error = requirements
-    ? requirementTitleError(requirements, value, id)
+    ? requirementTitleError(requirements, value, id, requirementName)
     : value.trim() ? "" : "Tên công việc không được để trống.";
   const input = (
     <textarea rows={1} id={requirements ? "requirement-title-" + id : "task-title-" + id}
       className={requirements ? "requirement-title" : undefined}
-      aria-label={requirements ? "Tên yêu cầu" : "Tên công việc"}
+      aria-label={requirements ? t("Tên yêu cầu") : t("Tên công việc")}
       aria-invalid={!!error}
       value={value}
       onFocus={() => setNotice("")}
@@ -33,7 +34,7 @@ export function EditableTitle({ id, title, requirements, onSave }: Props) {
       }}
     />
   );
-  const message = <FieldError>{error || notice}</FieldError>;
+  const message = <FieldError>{generated(error || notice)}</FieldError>;
   return requirements ? <>{input}{message}</> : (
     <div className="task-title-cell" data-title={value}>{input}{message}</div>
   );

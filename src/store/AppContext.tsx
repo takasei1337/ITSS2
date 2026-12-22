@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { createContext, useContext, useEffect, useMemo, useState, useRef, useCallback, type ReactNode } from "react";
 import { createInitialState, publicProjects as seedPublicProjects, seedCommunityShares, seedTeamDiscussions } from "../data/seedData";
 import { createMockResponses, normalizeMoodLabel } from "../data/mockResponses";
@@ -429,9 +430,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [state, combinedPublicProjects]
   );
 
-  if (initial.error) return <p role="alert">Không đọc được dữ liệu đã lưu. Hãy kiểm tra quyền truy cập bộ nhớ trình duyệt rồi tải lại trang.</p>;
+  if (initial.error) return <p role="alert">{t("Không đọc được dữ liệu đã lưu. Hãy kiểm tra quyền truy cập bộ nhớ trình duyệt rồi tải lại trang.")}</p>;
   return <AppContext.Provider value={value}>
-    {saveError && <div role="alert" className="inline-alert warning">Không lưu được thay đổi. Hãy kiểm tra dung lượng trình duyệt.</div>}
+    {saveError && <div role="alert" className="inline-alert warning">{t("Không lưu được thay đổi. Hãy kiểm tra dung lượng trình duyệt.")}</div>}
     {children}
   </AppContext.Provider>;
 }

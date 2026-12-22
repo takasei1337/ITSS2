@@ -1,3 +1,4 @@
+import { t, taskGuide, generated, language, taskName } from "../i18n";
 import {
   AlertCircle,
   CalendarDays,
@@ -47,7 +48,7 @@ export function ProgressPage({ projectId }: { projectId: string }) {
   const navigate = useNavigate();
 
   const visibleTasks = tasks.filter(task =>
-    searchText(task.title).includes(searchText(query)) &&
+    searchText(taskName(task)).includes(searchText(query)) &&
     (assignee === "all" || (task.assigneeName ? "name:" + task.assigneeName : "none") === assignee) &&
     (!status || task.status === status) &&
     (!blockedOnly || task.blocked)
@@ -109,11 +110,11 @@ export function ProgressPage({ projectId }: { projectId: string }) {
   return (
     <>
       <PageHeading
-        title="Tiến độ dự án"
+        title={t("Tiến độ dự án")}
         actions={
           <div className="support-cta-row">
             <button className="anonymous-help-cta" type="button" onClick={openAnonymous}>
-              <MessageCircleHeart size={18} /> Chia sẻ ẩn danh
+              <MessageCircleHeart size={18} /> {t("Chia sẻ ẩn danh")}
             </button>
             <button
               className="team-discuss-cta"
@@ -123,34 +124,34 @@ export function ProgressPage({ projectId }: { projectId: string }) {
                 navigate(`/support/anonymous/team?projectId=${encodeURIComponent(projectId)}`);
               }}
             >
-              <UsersRound size={18} /> Trao đổi nhóm
+              <UsersRound size={18} /> {t("Trao đổi nhóm")}
             </button>
           </div>
         }
       />
 
-      <section className="progress-overview" aria-label="Tổng quan tiến độ">
+      <section className="progress-overview" aria-label={t("Tổng quan tiến độ")}>
         <div className="progress-meter">
-          <h2>Tiến độ tổng thể <strong>{progress}%</strong></h2>
-          <progress aria-label="Tỷ lệ hoàn thành" value={progress} max={100} />
+          <h2>{t("Tiến độ tổng thể")} <strong>{progress}%</strong></h2>
+          <progress aria-label={t("Tỷ lệ hoàn thành")} value={progress} max={100} />
         </div>
         <div className="progress-stats">
-          <div><CheckCircle2 /><strong>{done}</strong><span>Hoàn thành</span></div>
-          <div><CircleDashed /><strong>{tasks.length - done}</strong><span>Còn lại</span></div>
-          <div><AlertCircle /><strong>{tasks.filter(task => task.blocked).length}</strong><span>Có vướng mắc</span></div>
+          <div><CheckCircle2 /><strong>{done}</strong><span>{t("Hoàn thành")}</span></div>
+          <div><CircleDashed /><strong>{tasks.length - done}</strong><span>{t("Còn lại")}</span></div>
+          <div><AlertCircle /><strong>{tasks.filter(task => task.blocked).length}</strong><span>{t("Có vướng mắc")}</span></div>
         </div>
       </section>
 
       {reminders.length > 0 && (
         <details open className="due-list">
-          <summary><BellRing size={18} />Công việc cần chú ý <b>{reminders.length}</b><ChevronDown size={18} /></summary>
+          <summary><BellRing size={18} />{t("Công việc cần chú ý")} <b>{reminders.length}</b><ChevronDown size={18} /></summary>
           {reminders.map(({ task, tone, label }) => (
             <div key={task.id}>
-              <strong className={"due-" + tone}><Clock3 size={14} />{label}</strong>
-              <span>{task.title}</span>
-              <small><UserRound size={15} />{task.assigneeName || "Chưa phân công"}</small>
+              <strong className={"due-" + tone}><Clock3 size={14} />{generated(label)}</strong>
+              <span>{taskName(task)}</span>
+              <small><UserRound size={15} />{task.assigneeName || t("Chưa phân công")}</small>
               <button type="button" onClick={() => navigate("/projects/" + projectId + "/planning?task=" + encodeURIComponent(task.id) + "&edit=due")}>
-                <CalendarDays size={15} /> Sửa hạn
+                <CalendarDays size={15} /> {t("Sửa hạn")}
               </button>
             </div>
           ))}
@@ -163,53 +164,53 @@ export function ProgressPage({ projectId }: { projectId: string }) {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            aria-label="Tìm công việc"
-            placeholder="Tìm công việc..."
+            aria-label={t("Tìm công việc")}
+            placeholder={t("Tìm công việc...")}
           />
         </label>
         <DropdownSelect
           value={assignee}
           onChange={setAssignee}
-          ariaLabel="Lọc theo người phụ trách"
+          ariaLabel={t("Lọc theo người phụ trách")}
           icon={<Filter size={16} />}
           options={[
-            { value: "all", label: "Tất cả người phụ trách" },
-            { value: "none", label: "Chưa phân công" },
+            { value: "all", label: t("Tất cả người phụ trách") },
+            { value: "none", label: t("Chưa phân công") },
             ...assignees.map((name) => ({ value: "name:" + name, label: name })),
           ]}
         />
         <DropdownSelect
-          ariaLabel="Lọc theo trạng thái"
+          ariaLabel={t("Lọc theo trạng thái")}
           value={status}
           onChange={setStatus}
-          options={[{ value: "", label: "Tất cả trạng thái" }, ...statusOptions]}
+          options={[{ value: "", label: t("Tất cả trạng thái") }, ...statusOptions.map(option => ({ ...option, label: t(option.label) }))]}
         />
       </section>
       <div className="progress-filters">
         <label><input type="checkbox" checked={blockedOnly}
-          onChange={event => setBlockedOnly(event.target.checked)} /> Chỉ hiện việc đang gặp vướng mắc</label>
-        <span aria-live="polite">{visibleTasks.length}/{tasks.length} công việc</span>
+          onChange={event => setBlockedOnly(event.target.checked)} /> {t("Chỉ hiện việc đang gặp vướng mắc")}</label>
+        <span aria-live="polite">{visibleTasks.length}/{tasks.length} {t("công việc")}</span>
         {(query || assignee !== "all" || status || blockedOnly) && (
           <button type="button" className="task-guide-toggle" onClick={() => {
             setQuery("");
             setAssignee("all");
             setStatus("");
             setBlockedOnly(false);
-          }}>Xóa bộ lọc</button>
+          }}>{t("Xóa bộ lọc")}</button>
         )}
       </div>
       {undo && (
         <div className="progress-undo" role="status">
-          <span>{undo.message}</span>
-          <button type="button" className="task-guide-toggle" onClick={undoChange}>Hoàn tác</button>
+          <span>{generated(undo.message)}</span>
+          <button type="button" className="task-guide-toggle" onClick={undoChange}>{t("Hoàn tác")}</button>
         </div>
       )}
       <section className="progress-task-list">
         {!tasks.length ? (
           <button type="button" className="button secondary" onClick={() => navigate("/projects/" + projectId + "/planning")}>
-            Tạo công việc trong Kế hoạch
+            {t("Tạo công việc trong Kế hoạch")}
           </button>
-        ) : !visibleTasks.length && <p>Không có công việc phù hợp với bộ lọc.</p>}
+        ) : !visibleTasks.length && <p>{t("Không có công việc phù hợp với bộ lọc.")}</p>}
         {visibleTasks.map((task) => {
           const notice = deadlineNotice(task, today);
           const isDone = task.status === "done";
@@ -227,7 +228,7 @@ export function ProgressPage({ projectId }: { projectId: string }) {
                     <input
                       type="checkbox"
                       checked={isDone}
-                      aria-label={"Hoàn thành " + task.title}
+                      aria-label={t("Hoàn thành") + " " + taskName(task)}
                       onChange={event => changeTask(task, event.target.checked ? "done" : task.previousStatus ?? "todo")}
                     />
                     <span className="progress-task-check">
@@ -236,15 +237,15 @@ export function ProgressPage({ projectId }: { projectId: string }) {
                   </label>
                   <span className="progress-task-copy">
                     <strong>
-                      {task.title}
-                      {task.weekLabel && <em className="week-pill">{task.weekLabel}</em>}
+                      {taskName(task)}
+                      {task.weekLabel && <em className="week-pill">{generated(task.weekLabel)}</em>}
                     </strong>
                     <small>
-                      <UserRound size={14} /> {task.assigneeName || "Chưa phân công"}
-                      {notice && <b className={"due-" + notice.tone}>{notice.label}</b>}
+                      <UserRound size={14} /> {task.assigneeName || t("Chưa phân công")}
+                      {notice && <b className={"due-" + notice.tone}>{generated(notice.label)}</b>}
                       {task.dueDate && (
                         <>
-                          <Clock3 size={14} /> {new Date(`${task.dueDate}T00:00:00`).toLocaleDateString("vi-VN")}
+                          <Clock3 size={14} /> {new Date(`${task.dueDate}T00:00:00`).toLocaleDateString(language === "ja" ? "ja-JP" : "vi-VN")}
                         </>
                       )}
                     </small>
@@ -254,24 +255,24 @@ export function ProgressPage({ projectId }: { projectId: string }) {
                 <div className="progress-task-right">
                   <DropdownSelect<TaskStatus>
                     size="compact"
-                    ariaLabel={"Trạng thái " + task.title}
+                    ariaLabel={t("Trạng thái") + " " + taskName(task)}
                     value={task.status}
                     onChange={next => changeTask(task, next)}
-                    options={statusOptions}
+                    options={statusOptions.map(option => ({ ...option, label: t(option.label) }))}
                   />
                   {!isDone && (
                     <button type="button" className="task-guide-toggle"
                       onClick={() => changeTask(task, task.status, !task.blocked)}>
-                      {task.blocked ? "Đã gỡ vướng mắc" : "Báo vướng mắc"}
+                      {task.blocked ? t("Đã gỡ vướng mắc") : t("Báo vướng mắc")}
                     </button>
                   )}
                   <button type="button" className="task-guide-toggle"
                     onClick={() => navigate("/projects/" + projectId + "/planning?task=" + encodeURIComponent(task.id))}>
-                    Chỉnh sửa
+                    {t("Chỉnh sửa")}
                   </button>
                   {task.blocked && (
                     <span className="blocked-label">
-                      <AlertCircle size={13} /> Đang gặp vướng mắc
+                      <AlertCircle size={13} /> {t("Đang gặp vướng mắc")}
                     </span>
                   )}
                   <button
@@ -280,7 +281,7 @@ export function ProgressPage({ projectId }: { projectId: string }) {
                     aria-expanded={expanded}
                     onClick={() => toggleDetails(task.id)}
                   >
-                    <span>Cách làm &amp; tiêu chí</span>
+                    <span>{t("Cách làm & tiêu chí")}</span>
                     <ChevronDown size={15} />
                   </button>
                 </div>
@@ -290,24 +291,24 @@ export function ProgressPage({ projectId }: { projectId: string }) {
                 <div className="progress-task-details">
                   <div className="task-guide-section">
                     <h4>
-                      <ListOrdered size={15} /> Cách thực hiện
+                      <ListOrdered size={15} /> {t("Cách thực hiện")}
                     </h4>
                     <ol>
                       {steps.map((step, idx) => (
-                        <li key={`${task.id}-step-${idx}`}>{step}</li>
+                        <li key={`${task.id}-step-${idx}`}>{taskGuide(task, "howToSteps", step)}</li>
                       ))}
                     </ol>
                   </div>
                   <div className="task-criteria-section">
                     <h4>
-                      <CheckSquare size={15} /> Tiêu chí hoàn thành
+                      <CheckSquare size={15} /> {t("Tiêu chí hoàn thành")}
                     </h4>
-                    <p>{criteria}</p>
+                    <p>{taskGuide(task, "acceptanceCriteria", criteria)}</p>
                     {beginnerTip && (
                       <div className="task-beginner-tip">
                         <Lightbulb size={14} />
                         <span>
-                          <strong>Mẹo cho người mới:</strong> {beginnerTip}
+                          <strong>{t("Mẹo cho người mới:")}</strong> {taskGuide(task, "beginnerTip", beginnerTip)}
                         </span>
                       </div>
                     )}

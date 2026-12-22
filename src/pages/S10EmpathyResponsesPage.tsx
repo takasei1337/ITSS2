@@ -1,3 +1,4 @@
+import { t, generated } from "../i18n";
 import {
   ArrowRight,
   Check,
@@ -65,7 +66,7 @@ export function EmpathyResponsesPage() {
     <main className="support-page">
       <div className="support-container">
         <PageHeading
-          title="Bạn không cô đơn"
+          title={t("Bạn không cô đơn")}
           actions={firstResponse &&
             <div className="heading-actions">
               <button
@@ -73,7 +74,7 @@ export function EmpathyResponsesPage() {
                 type="button"
                 onClick={() => navigate("/support/anonymous/rating?responseId=" + encodeURIComponent(firstResponse.id))}
               >
-                Đánh giá mức độ được thấu hiểu <ArrowRight size={16} />
+                {t("Đánh giá mức độ được thấu hiểu")} <ArrowRight size={16} />
               </button>
             </div>
           }
@@ -86,28 +87,28 @@ export function EmpathyResponsesPage() {
             </span>
             <div>
               <small>
-                {normalizeMoodLabel(post.topic)} ({desiredLabels[post.desiredResponse]})
+                {t(normalizeMoodLabel(post.topic))} ({t(desiredLabels[post.desiredResponse])})
               </small>
-              {post.projectName && <div>Dự án: {post.projectName}</div>}
-              {post.relatedTaskTitle && <div>Công việc: {post.relatedTaskTitle}</div>}
+              {post.projectName && <div>{t("Dự án:")} {post.projectId === "group-capstone" ? t(post.projectName) : post.projectName}</div>}
+              {post.relatedTaskTitle && <div>{t("Công việc:")} {generated(post.relatedTaskTitle)}</div>}
               <p>{post.content}</p>
             </div>
           </section>
         )}
 
         {similarExperiences.length > 0 && (
-          <section className="similar-experiences-section" aria-label="Trải nghiệm tương tự">
+          <section className="similar-experiences-section" aria-label={t("Trải nghiệm tương tự")}>
             <div className="similar-exp-head">
               <UsersRound size={17} />
-              <h2>Trải nghiệm tương tự với cảm xúc của bạn</h2>
+              <h2>{t("Trải nghiệm tương tự với cảm xúc của bạn")}</h2>
             </div>
             <div className="similar-exp-grid">
               {similarExperiences.map((exp) => (
                 <article className="similar-exp-card" key={exp.id}>
-                  <small>{exp.topic}</small>
-                  <p>{exp.situation}</p>
+                  <small>{t(exp.topic)}</small>
+                  <p>{t(exp.situation)}</p>
                   <blockquote>
-                    <strong>Cách nhóm đã vượt qua:</strong> {exp.lesson}
+                    <strong>{t("Cách nhóm đã vượt qua:")}</strong> {t(exp.lesson)}
                   </blockquote>
                 </article>
               ))}
@@ -117,11 +118,11 @@ export function EmpathyResponsesPage() {
 
         <div className="responses-head">
           <div>
-            <h2>Danh sách phản hồi phù hợp ({responses.length})</h2>
+            <h2>{t("Danh sách phản hồi phù hợp (")}{responses.length})</h2>
           </div>
         </div>
 
-        {!responses.length && <p>Không còn phản hồi nào để hiển thị.</p>}
+        {!responses.length && <p>{t("Không còn phản hồi nào để hiển thị.")}</p>}
         {responses.length > 0 && (
           <section className="response-list">
             {responses.map((item, idx) => (
@@ -131,21 +132,21 @@ export function EmpathyResponsesPage() {
                     <Sparkles />
                   </span>
                   <div>
-                    <strong>Người đồng hành ẩn danh #{item.id.split("-").at(-1)}</strong>
-                    <small>{typeLabels[item.responseType]}</small>
+                    <strong>{t("Người đồng hành ẩn danh #")}{item.id.split("-").at(-1)}</strong>
+                    <small>{t(typeLabels[item.responseType])}</small>
                   </div>
                   <div className="response-badges-right">
                     {preferredType === item.responseType && (
-                      <span className="response-match-badge">Khớp mong muốn</span>
+                      <span className="response-match-badge">{t("Khớp mong muốn")}</span>
                     )}
                     {item.rating && (
                       <span className="response-rated-badge">
-                        Đã đánh giá: {item.rating.score}/5
+                        {t("Đã đánh giá:")} {item.rating.score}/5
                       </span>
                     )}
                   </div>
                 </header>
-                <p>{item.content}</p>
+                <p>{generated(item.content)}</p>
                 <footer>
                   <button
                     className={item.helpful ? "active" : ""}
@@ -153,13 +154,13 @@ export function EmpathyResponsesPage() {
                     onClick={() => updateResponse(item.id, { helpful: !item.helpful })}
                   >
                     {item.helpful ? <Check /> : <Heart />}{" "}
-                    {item.helpful ? "Đã đánh dấu hữu ích" : "Hữu ích"}
+                    {item.helpful ? t("Đã đánh dấu hữu ích") : t("Hữu ích")}
                   </button>
                   <button
                     type="button"
                     onClick={() => updateResponse(item.id, { reported: true })}
                   >
-                    <Flag /> Báo cáo
+                    <Flag /> {t("Báo cáo")}
                   </button>
                   <button
                     className="response-rate-btn"
@@ -168,7 +169,7 @@ export function EmpathyResponsesPage() {
                       navigate(`/support/anonymous/rating?responseId=${encodeURIComponent(item.id)}`)
                     }
                   >
-                    Đánh giá phản hồi này <ArrowRight size={15} />
+                    {t("Đánh giá phản hồi này")} <ArrowRight size={15} />
                   </button>
                 </footer>
               </article>

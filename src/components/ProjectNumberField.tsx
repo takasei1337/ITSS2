@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import type { ComponentProps } from "react";
 import { DropdownSelect, FieldError } from "./UI";
 
@@ -8,10 +9,10 @@ type Props = {
 };
 
 export function ProjectNumberField({ input, error, unit }: Props) {
-  const label = unit ? "Thời gian dự kiến" : "Số thành viên";
+  const label = t(unit ? "Thời gian dự kiến" : "Số thành viên");
   const errorId = input.name + "-error";
   const field = (
-    <input {...input} inputMode="numeric" aria-label={label} placeholder={unit ? "Ví dụ: 6" : "Ví dụ: 4"}
+    <input {...input} inputMode="numeric" aria-label={label} placeholder={unit ? t("Ví dụ: 6") : t("Ví dụ: 4")}
       aria-invalid={!!error} aria-describedby={error ? errorId : undefined} />
   );
   return (
@@ -20,8 +21,8 @@ export function ProjectNumberField({ input, error, unit }: Props) {
       {unit ? (
         <div className="duration-input">
           {field}
-          <DropdownSelect {...unit} ariaLabel="Đơn vị thời gian" searchPlaceholder=""
-            options={["ngày", "tuần", "tháng"].map(value => ({ value, label: value }))} />
+          <DropdownSelect {...unit} ariaLabel={t("Đơn vị thời gian")} searchPlaceholder=""
+            options={["ngày", "tuần", "tháng"].map(value => ({ value, label: t(value) }))} />
         </div>
       ) : field}
       {error && <div id={errorId}><FieldError>{error}</FieldError></div>}

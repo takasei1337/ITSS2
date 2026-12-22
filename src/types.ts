@@ -4,6 +4,7 @@ export type RequirementPriority = "must" | "should" | "could" | "wont";
 export type TaskStatus = "todo" | "doing" | "review" | "done";
 
 export type Requirement = {
+  fromTemplate?: boolean;
   id: string;
   title: string;
   description?: string;
@@ -12,6 +13,8 @@ export type Requirement = {
 };
 
 export type Task = {
+  editedGuide?: Partial<Record<"howToSteps" | "acceptanceCriteria" | "beginnerTip", boolean>>;
+  fromTemplate?: boolean;
   id: string;
   requirementId?: string;
   title: string;

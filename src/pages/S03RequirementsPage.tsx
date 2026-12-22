@@ -1,3 +1,4 @@
+import { t, matchReason, projectText, requirementName } from "../i18n";
 import { useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -40,7 +41,10 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
   const [draft, setDraft] = useState(project.requirementDraft?.title ?? "");
   const draftInput = useRef<HTMLInputElement>(null);
   const [attemptedAdd, setAttemptedAdd] = useState(false);
-  const titleError = attemptedAdd ? requirementTitleError(requirements, draft) : "";
+  const validateTitle = (title: string) => requirementTitleError(requirements, title, undefined, requirementName);
+  const titleError = attemptedAdd ? validateTitle(draft) : "";
+  const matchingRequirement = (target: Requirement) => requirements.find(item =>
+    titleKey(item.title) === titleKey(target.title) || titleKey(requirementName(item)) === titleKey(requirementName(target)));
   const [draftPriority, setDraftPriority] = useState<RequirementPriority>(project.requirementDraft?.priority ?? "must");
   const navigate = useNavigate();
 
@@ -64,7 +68,7 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
   ].filter(value => value && value !== "Không cần") : [];
   const matchSummary = matchReasons.find(reason => reason.startsWith("Cùng nghiệp vụ")) ?? matchReasons[0];
 
-  const priorityOptions = columns.map((option) => ({ value: option.id, label: option.label }));
+  const priorityOptions = columns.map((option) => ({ value: option.id, label: t(option.label) }));
 
   const commitRequirements = (next: Requirement[]) => {
     updateProject(projectId, { requirements: next, deferred: { ...project.deferred, S03: !next.length } });
@@ -72,7 +76,7 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
 
   const addRequirement = () => {
     const title = draft.trim();
-    if (requirementTitleError(requirements, title)) {
+    if (validateTitle(title)) {
       setAttemptedAdd(true);
       draftInput.current?.focus();
       return;
@@ -87,12 +91,12 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
   };
 
   const importRequirement = (req: Requirement) => {
-    if (requirementTitleError(requirements, req.title)) return;
+    if (matchingRequirement(req)) return;
     commitRequirements([
       ...requirements,
       {
         id: `req-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        title: req.title,
+        title: req.title, fromTemplate: req.fromTemplate ?? !/^req-\d+$/.test(req.id),
         description: req.description,
         priority: req.priority,
       },
@@ -108,41 +112,41 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
     commitRequirements(requirements.filter((item) => item.id !== id));
 
   const toggleSuggestion = (suggestion: Requirement) => {
-    const selected = requirements.find(item => titleKey(item.title) === titleKey(suggestion.title));
+    const selected = matchingRequirement(suggestion);
     if (selected) return removeRequirement(selected.id);
     const id = requirements.some(item => item.id === suggestion.id) ? `req-${Date.now()}` : suggestion.id;
-    commitRequirements([...requirements, { ...suggestion, id }]);
+    commitRequirements([...requirements, { ...suggestion, id, fromTemplate: true }]);
   };
 
   return (
     <>
-      <PageHeading title="Xác định yêu cầu" />
+      <PageHeading title={t("Xác định yêu cầu")} />
       <section className="context-strip">
         <Target size={20} />
         <div>
-          <strong>Vấn đề đang giải quyết</strong>
-          <p>{project.problemStatement}</p>
+          <strong>{t("Vấn đề đang giải quyết")}</strong>
+          <p>{projectText(project, project.problemStatement)}</p>
         </div>
       </section>
 
       {referenceProject && (
-        <section className="reference-compare-card" aria-label="Đối chiếu với dự án tương tự">
+        <section className="reference-compare-card" aria-label={t("Đối chiếu với dự án tương tự")}>
           <div className="reference-compare-header">
             <div>
               <span className="reference-badge">
-                <GitCompareArrows size={15} /> Đối chiếu dự án tương tự
+                <GitCompareArrows size={15} /> {t("Đối chiếu dự án tương tự")}
               </span>
             </div>
             <div className="reference-compare-controls">
               <DropdownSelect
                 value={referenceProject.id}
                 onChange={(nextId) => updateProject(projectId, { referenceProjectId: nextId })}
-                ariaLabel="Chọn dự án công khai để đối chiếu"
+                ariaLabel={t("Chọn dự án công khai để đối chiếu")}
                 size="compact"
-                searchPlaceholder="Tìm dự án công khai..."
+                searchPlaceholder={t("Tìm dự án công khai...")}
                 options={ranked.map((item) => ({
                   value: item.id,
-                  label: item.name,
+                  label: projectText(item, item.name),
                 }))}
               />
               <button
@@ -150,7 +154,7 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
                 className="button primary small-btn"
                 onClick={() => updateProject(projectId, { referenceProjectId: undefined })}
               >
-                <Sparkles size={15} /> Gợi ý dự án khớp nhất
+                <Sparkles size={15} /> {t("Gợi ý dự án khớp nhất")}
               </button>
             </div>
           </div>
@@ -160,53 +164,53 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
               <div className="preview-heading">
                 <span className="preview-icon"><Layers3 size={21} /></span>
                 <div>
-                  <h2>{referenceProject.name}</h2>
+                  <h2>{projectText(referenceProject, referenceProject.name)}</h2>
                   <div className="preview-source">
-                    {[referenceProject.authorGroup, referenceProject.courseName].filter(Boolean).join(", ")}
+                    {[t(referenceProject.authorGroup), t(referenceProject.courseName)].filter(Boolean).join(", ")}
                   </div>
                 </div>
               </div>
-              <p className="preview-objective">{referenceProject.objective || referenceProject.description}</p>
+              <p className="preview-objective">{projectText(referenceProject, referenceProject.objective || referenceProject.description)}</p>
               <dl className="preview-facts">
-                <dt>Loại dự án</dt>
-                <dd>{projectTypeLabel(referenceProject.projectType)}</dd>
-                <dt>Công nghệ</dt>
-                <dd>{stack.length ? stack.map((tech, i) => <span key={i}>{tech}</span>) : "Chưa chọn"}</dd>
+                <dt>{t("Loại dự án")}</dt>
+                <dd>{t(projectTypeLabel(referenceProject.projectType))}</dd>
+                <dt>{t("Công nghệ")}</dt>
+                <dd>{stack.length ? stack.map((tech, i) => <span key={i}>{tech}</span>) : t("Chưa chọn")}</dd>
               </dl>
               {referenceProject.starterRoadmap?.length ? (
                 <details className="preview-roadmap">
-                  <summary>Lộ trình tham khảo</summary>
+                  <summary>{t("Lộ trình tham khảo")}</summary>
                   <ol className="reference-roadmap-list">
-                    {referenceProject.starterRoadmap.map(step => <li key={step}>{step}</li>)}
+                    {referenceProject.starterRoadmap.map(step => <li key={step}>{t(step)}</li>)}
                   </ol>
                 </details>
               ) : null}
               <footer className="preview-footer">
                 <span role="status" className={weak ? "preview-weak" : "preview-match"}>
                   {weak ? <AlertTriangle size={16} /> : <BadgeCheck size={16} />}
-                  {weak ? "Mức khớp thấp" : matchSummary || "Phù hợp với dự án"}
+                  {weak ? t("Mức khớp thấp") : matchReason(matchSummary ?? "") || t("Phù hợp với dự án")}
                 </span>
                 <button type="button" onClick={() => navigate("/projects/public/" + referenceProject.id)}>
-                  Xem chi tiết <ArrowUpRight size={16} />
+                  {t("Xem chi tiết")} <ArrowUpRight size={16} />
                 </button>
               </footer>
             </aside>
 
             <div className="reference-col">
-              <h3>Yêu cầu từ dự án tương tự <span className="preview-count">{referenceProject.requirements.length}</span></h3>
+              <h3>{t("Yêu cầu từ dự án tương tự")} <span className="preview-count">{referenceProject.requirements.length}</span></h3>
               <ul className="reference-req-list">
                 {referenceProject.requirements.map((req) => {
-                  const alreadyAdded = requirements.some(item => titleKey(item.title) === titleKey(req.title));
+                  const alreadyAdded = matchingRequirement(req);
                   return (
                     <li key={req.id}>
                       <div>
-                        <strong>{req.title}</strong>{" "}
-                        <small>{priorityLabelMap[req.priority]}</small>
-                        {req.description && <p>{req.description}</p>}
+                        <strong>{requirementName(req)}</strong>{" "}
+                        <small>{t(priorityLabelMap[req.priority])}</small>
+                        {req.description && <p>{projectText(referenceProject, req.description)}</p>}
                       </div>
                       {alreadyAdded ? (
                         <span className="added-pill">
-                          <CheckCircle2 size={14} /> Đã có
+                          <CheckCircle2 size={14} /> {t("Đã có")}
                         </span>
                       ) : (
                         <button
@@ -214,7 +218,7 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
                           className="button secondary small-btn"
                           onClick={() => importRequirement(req)}
                         >
-                          <Plus size={14} /> Thêm vào dự án
+                          <Plus size={14} /> {t("Thêm vào dự án")}
                         </button>
                       )}
                     </li>
@@ -227,10 +231,10 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
       )}
 
       <section className="suggestion-card">
-        <h2>Gợi ý để bắt đầu</h2>
+        <h2>{t("Gợi ý để bắt đầu")}</h2>
         <div className="suggestion-options">
           {suggestedRequirements.map((item) => {
-            const checked = requirements.some(requirement => titleKey(requirement.title) === titleKey(item.title));
+            const checked = !!matchingRequirement(item);
             return (
               <label className={checked ? "selected" : ""} key={item.id}>
                 <input
@@ -239,7 +243,7 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
                   onChange={() => toggleSuggestion(item)}
                 />
                 <CheckCircle2 />
-                <span>{item.title}</span>
+                <span>{t(item.title)}</span>
               </label>
             );
           })}
@@ -250,15 +254,15 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
         <div className="inline-alert warning">
           <AlertTriangle />
           <div>
-            <strong>Phạm vi “Phải có” đang khá lớn</strong>
-            <p>Thử chuyển một số yêu cầu sang “Nên có” để dự án dễ triển khai hơn.</p>
+            <strong>{t("Phạm vi “Phải có” đang khá lớn")}</strong>
+            <p>{t("Thử chuyển một số yêu cầu sang “Nên có” để dự án dễ triển khai hơn.")}</p>
           </div>
         </div>
       )}
 
       <section className="requirement-add">
         <div className="requirement-add-field">
-          <span className="requirement-add-label">Thêm một tính năng hoặc nhu cầu</span>
+          <span className="requirement-add-label">{t("Thêm một tính năng hoặc nhu cầu")}</span>
           <div className="requirement-add-controls">
             <input
               ref={draftInput}
@@ -270,11 +274,11 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
                 updateProject(projectId, { requirementDraft: { title: event.target.value, priority: draftPriority } });
               }}
               onKeyDown={(event) => event.key === "Enter" && (event.preventDefault(), addRequirement())}
-              placeholder="Ví dụ: Xem phòng trống theo giờ"
-              aria-label="Tên tính năng hoặc nhu cầu mới"
+              placeholder={t("Ví dụ: Xem phòng trống theo giờ")}
+              aria-label={t("Tên tính năng hoặc nhu cầu mới")}
             />
             <DropdownSelect
-              ariaLabel="Mức ưu tiên của yêu cầu mới"
+              ariaLabel={t("Mức ưu tiên của yêu cầu mới")}
               value={draftPriority}
               onChange={priority => {
                 setDraftPriority(priority);
@@ -284,10 +288,10 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
               className="requirement-priority-select"
             />
             <button className="button primary" type="button" onClick={addRequirement}>
-              <Plus size={17} /> Thêm
+              <Plus size={17} /> {t("Thêm")}
             </button>
           </div>
-          {titleError && <p id="requirement-title-error" role="alert" className="field-error">{titleError}</p>}
+          {titleError && <p id="requirement-title-error" role="alert" className="field-error">{t(titleError)}</p>}
         </div>
       </section>
 
@@ -296,8 +300,8 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
           <section className={`requirement-column priority-${column.id}`} key={column.id}>
             <header>
               <div>
-                <h2>{column.label}</h2>
-                <p>{column.description}</p>
+                <h2>{t(column.label)}</h2>
+                <p>{t(column.description)}</p>
               </div>
               <span>{requirements.filter((item) => item.priority === column.id).length}</span>
             </header>
@@ -306,18 +310,18 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
                 .filter((item) => item.priority === column.id)
                 .map((item) => (
                   <article className="requirement-card" key={item.id}>
-                    <EditableTitle id={item.id} title={item.title} requirements={requirements}
-                      onSave={title => updateRequirement(item.id, { title })} />
+                    <EditableTitle id={item.id} title={requirementName(item)} requirements={requirements}
+                      onSave={title => updateRequirement(item.id, { title, fromTemplate: false })} />
                     <textarea
-                      aria-label="Mô tả yêu cầu"
-                      value={item.description ?? ""}
+                      aria-label={t("Mô tả yêu cầu")}
+                      value={item.fromTemplate === false || /^req-\d+$/.test(item.id) ? item.description ?? "" : t(item.description)}
                       onChange={(event) => updateRequirement(item.id, { description: event.target.value })}
-                      placeholder="Mô tả ngắn..."
+                      placeholder={t("Mô tả ngắn...")}
                       rows={2}
                     />
                     <div className="requirement-card-footer">
                       <DropdownSelect
-                        ariaLabel="Mức ưu tiên"
+                        ariaLabel={t("Mức ưu tiên")}
                         value={item.priority}
                         onChange={(nextPriority) => updateRequirement(item.id, { priority: nextPriority })}
                         options={priorityOptions}
@@ -328,7 +332,7 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
                       <button
                         className="requirement-delete"
                         type="button"
-                        aria-label={`Xóa ${item.title}`}
+                        aria-label={`${t("Xóa")} ${requirementName(item)}`}
                         onClick={() => removeRequirement(item.id)}
                       >
                         <Trash2 size={15} />
@@ -345,13 +349,13 @@ export function RequirementsPage({ projectId }: { projectId: string }) {
         <div>
           <CheckCircle2 />
           <span>
-            <strong>{mustCount}</strong> yêu cầu cốt lõi
+            <strong>{mustCount}</strong> {t("yêu cầu cốt lõi")}
           </span>
         </div>
         <div>
           <ListChecks />
           <span>
-            <strong>{requirements.filter((item) => item.priority !== "must").length}</strong> yêu cầu ưu tiên sau
+            <strong>{requirements.filter((item) => item.priority !== "must").length}</strong> {t("yêu cầu ưu tiên sau")}
           </span>
         </div>
       </section>

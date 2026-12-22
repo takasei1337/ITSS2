@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { DropdownSelect } from "./UI";
 import { Check, Lock } from "lucide-react";
 import { canViewResult } from "../utils/project";
@@ -28,15 +29,15 @@ export function ProjectStepper({ project, current }: { project?: Project; curren
     S08: ready && project.currentScreen === "S08",
   };
   return (
-    <nav className="project-stepper" aria-label="Tiến trình dự án">
+    <nav className="project-stepper" aria-label={t("Tiến trình dự án")}>
       <div className="mobile-step-progress">
-        <div><span>Bước {currentIndex + 1}/{steps.length}</span>{!project && <strong>{steps[currentIndex]?.label}</strong>}</div>
+        <div><span>{t("Bước")} {currentIndex + 1}/{steps.length}</span>{!project && <strong>{t(steps[currentIndex]?.label)}</strong>}</div>
         <div className="progress-track" role="progressbar" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={currentIndex + 1}><span style={{ width: `${((currentIndex + 1) / steps.length) * 100}%` }} /></div>
         {project && (
           <DropdownSelect
             className="step-picker"
             size="compact"
-            ariaLabel="Chuyển bước"
+            ariaLabel={t("Chuyển bước")}
             minMenuWidth={220}
             value={current}
             onChange={value => {
@@ -45,7 +46,7 @@ export function ProjectStepper({ project, current }: { project?: Project; curren
             }}
             options={steps.map((step, index) => ({
               value: step.id,
-              label: (index + 1) + ". " + step.label + (step.id === "S08" && !ready ? " (đã khóa)" : ""),
+              label: (index + 1) + ". " + t(step.label) + (step.id === "S08" && !ready ? " " + t("(đã khóa)") : ""),
               disabled: step.id === "S08" && !ready,
             }))}
           />
@@ -60,7 +61,7 @@ export function ProjectStepper({ project, current }: { project?: Project; curren
           const content = (
             <>
               <span className="step-dot">{completed ? <Check size={15} /> : index + 1}</span>
-              <span>{locked && <Lock size={11} aria-hidden="true" />} {step.label}</span>
+              <span>{locked && <Lock size={11} aria-hidden="true" />} {t(step.label)}</span>
             </>
           );
           return (
@@ -71,16 +72,16 @@ export function ProjectStepper({ project, current }: { project?: Project; curren
                 <span aria-current={currentStep ? "step" : undefined} aria-disabled={locked || undefined}>{content}</span>
               )}
               {locked && project && step.id === "S08" && current !== "S07" && (
-                <Link className="step-conditions" to={"/projects/" + project.id + "/review"}>Xem điều kiện</Link>
+                <Link className="step-conditions" to={"/projects/" + project.id + "/review"}>{t("Xem điều kiện")}</Link>
               )}
             </li>
           );
         })}
       </ol>
       {project && current !== "S02" && (project.deferred?.S03 || project.deferred?.S04) && (
-        <div className="deferred-links">Bổ sung sau
-          {project.deferred.S03 && <Link to={"/projects/" + project.id + "/requirements"}>Yêu cầu</Link>}
-          {project.deferred.S04 && <Link to={"/projects/" + project.id + "/technology"}>Công nghệ</Link>}
+        <div className="deferred-links">{t("Bổ sung sau")}
+          {project.deferred.S03 && <Link to={"/projects/" + project.id + "/requirements"}>{t("Yêu cầu")}</Link>}
+          {project.deferred.S04 && <Link to={"/projects/" + project.id + "/technology"}>{t("Công nghệ")}</Link>}
         </div>
       )}
     </nav>

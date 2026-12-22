@@ -22,10 +22,12 @@ export function titleKey(title = "") {
   return title.normalize("NFC").trim().toLowerCase().replace(/\s+/g, " ");
 }
 
-export function requirementTitleError(requirements: Requirement[], title: string, currentId?: string) {
+export function requirementTitleError(requirements: Requirement[], title: string, currentId?: string,
+  displayName: (item: Requirement) => string = item => item.title) {
   const key = titleKey(title);
   if (!key) return "Hãy nhập tên yêu cầu.";
-  if (requirements.some(item => item.id !== currentId && titleKey(item.title) === key)) {
+  if (requirements.some(item => item.id !== currentId &&
+    (titleKey(item.title) === key || titleKey(displayName(item)) === key))) {
     return "Tên yêu cầu đã tồn tại. Hãy chọn tên khác.";
   }
   return "";
@@ -82,7 +84,10 @@ export function getDefaultTaskGuide(title: string, requirementId?: string): {
   acceptanceCriteria: string;
   beginnerTip: string;
 } {
-  const normalized = title.toLowerCase();
+  const normalized = title.toLowerCase()
+    .replace(/ログイン|アカウント/g, "đăng nhập").replace(/プロジェクトの?作成/g, "tạo dự án")
+    .replace(/割り当て|分担/g, "phân công").replace(/進捗/g, "tiến độ")
+    .replace(/検索|絞り込み/g, "tìm kiếm").replace(/予約|決済|貸出/g, "đặt");
 
   if (requirementId === "suggest-login" || normalized.includes("đăng nhập") || normalized.includes("tài khoản")) {
     return {
@@ -182,13 +187,26 @@ export function getAllKnownSkills(project: Pick<Project, "knownSkills" | "knownS
   return [...new Set([...base, ...extra, ...memberSkillRows(project).flat()])];
 }
 
+// Match Japanese input against the same Vietnamese topic keys as the original templates.
+function topicKeywords(text: string) {
+  return text
+    .replace(/自習室|部屋の?予約|会議室/g, " đặt phòng ")
+    .replace(/空室|空き部屋/g, " phòng trống ")
+    .replace(/オンラインショップ|通販|ネットショップ|ECサイト|店舗/gi, " cửa hàng ")
+    .replace(/買い物かご|カート/g, " giỏ hàng ")
+    .replace(/図書館/g, " thư viện ").replace(/バドミントン/g, " cầu lông ")
+    .replace(/家計簿|支出/g, " chi tiêu ").replace(/学食|料理/g, " đồ ăn ")
+    .replace(/診療予約|診察予約/g, " đặt lịch khám ").replace(/診療所|病院/g, " phòng khám ")
+    .replace(/倉庫|在庫/g, " kho hàng ");
+}
+
 export function scoreProjectSimilarity(target: Project, candidate: Project): {
   score: number;
   weak: boolean;
   reasons: string[];
 } {
   const reasons: string[] = [];
-  const normalize = (s: string) => s.toLowerCase().normalize("NFC").replace(/[^\p{L}0-9]+/gu, " ").trim();
+  const normalize = (s: string) => topicKeywords(s).toLowerCase().normalize("NFC").replace(/[^\p{L}0-9]+/gu, " ").trim();
   const domain = (p: Project) => normalize([p.field, p.name, p.problemStatement, p.objective, ...p.requirements.map(r => r.title)].join(" "));
   const a = domain(target);
   const b = domain(candidate);
@@ -332,8 +350,8 @@ export function getTechnologyRecommendations(
   const people = memberSkillRows(project);
   const size = upper(project.memberCount || "") || project.assigneeNames.split(",").filter(s => s.trim()).length;
   const needs = project.requirements.filter(r => r.priority === "must").map(r => r.title + " " + (r.description || "")).join(" ");
-  const realtime = /tức thời|thời gian thực|realtime|real.time/i.test(needs);
-  const relational = /báo cáo|quan hệ|thống kê/i.test(needs);
+  const realtime = /tức thời|thời gian thực|realtime|real.time|リアルタイム|即時/i.test(needs);
+  const relational = /báo cáo|quan hệ|thống kê|レポート|リレーショナル|統計|集計/i.test(needs);
   const hasMustRequirements = project.requirements.filter((r) => r.priority === "must").length;
 
   const buildGroup = (
@@ -527,10 +545,10 @@ export function getFirstWeekTaskSuggestions(
   const must = project.requirements.filter(req => req.priority === "must");
   const items: (Task & { skills: string[] })[] = [];
   function add(title: string, source: string, criteria: string, skills: (string | undefined)[],
-               steps: string[], requirementId?: string) {
+               steps: string[], requirementId?: string, fromTemplate = true) {
     if (items.some(item => key(item.title) === key(title))) return;
     items.push({
-      id: `task-w1-${Date.now()}-${items.length}`, title, suggestionSource: source,
+      id: `task-w1-${Date.now()}-${items.length}`, title, suggestionSource: source, fromTemplate,
       skills: skills.map(s => key(s || "")).filter(Boolean), acceptanceCriteria: criteria,
       howToSteps: steps, requirementId, weekLabel: "Tuần 1", status: "todo",
       priority: !items.length || requirementId ? "high" : "medium",
@@ -550,7 +568,7 @@ export function getFirstWeekTaskSuggestions(
   for (const req of must) {
     const guide = getDefaultTaskGuide(req.title, req.id);
     add(req.title, "Yêu cầu phải có", req.successCriteria || guide.acceptanceCriteria,
-      [frontend, backend], guide.howToSteps, req.id);
+      [frontend, backend], guide.howToSteps, req.id, req.fromTemplate ?? !/^req-\d+$/.test(req.id));
   }
   if (!must.length) {
     const sample = referenceProject?.tasks.find(t => t.title.trim() &&

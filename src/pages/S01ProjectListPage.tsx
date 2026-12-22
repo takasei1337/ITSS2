@@ -1,3 +1,4 @@
+import { t, generated, language, projectText } from "../i18n";
 import { Modal, projectTypeLabel } from "../components/UI";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -68,30 +69,30 @@ function ProjectCard({
   const displayStatus = getProjectDisplayStatus(project);
   const technologies = [
     ...new Set([project.technologies.frontend, project.technologies.backend, project.technologies.database].filter(Boolean)),
-  ].join(" + ");
+  ].map(tech => tech === "Không cần" ? t(tech) : tech).join(" + ");
 
   return (
     <article className="project-card">
       <div className="project-card-top">
         <span className={`status-badge status-${displayStatus}`}>
           {displayStatus === "completed" ? <CheckCircle2 size={14} /> : <CircleDashed size={14} />}
-          {statusLabels[displayStatus]}
+          {t(statusLabels[displayStatus])}
         </span>
         <div className="card-top-actions">
           <button
             className={`visibility-pill ${project.isPublic ? "public" : "private"}`}
             type="button"
             onClick={onTogglePublic}
-            title={project.isPublic ? "Đang công khai - bấm để chuyển về riêng tư" : "Đang riêng tư - bấm để công khai"}
+            title={project.isPublic ? t("Đang công khai - bấm để chuyển về riêng tư") : t("Đang riêng tư - bấm để công khai")}
           >
             {project.isPublic ? <Globe size={13} /> : <Lock size={13} />}
-            {project.isPublic ? "Công khai" : "Riêng tư"}
+            {project.isPublic ? t("Công khai") : t("Riêng tư")}
           </button>
           <button
             className="card-delete"
             type="button"
-            aria-label={`Xóa ${project.name}`}
-            title="Xóa dự án"
+            aria-label={`${t("Xóa")} ${projectText(project, project.name)}`}
+            title={t("Xóa dự án")}
             onClick={onDelete}
           >
             <Trash2 size={15} />
@@ -102,8 +103,8 @@ function ProjectCard({
         <span className="project-icon">
           <FolderOpen />
         </span>
-        <h2>{project.name}</h2>
-        <p>{project.description}</p>
+        <h2>{projectText(project, project.name)}</h2>
+        <p>{projectText(project, project.description)}</p>
         {technologies && (
           <span className="project-technologies">
             <Code2 size={14} /> {technologies}
@@ -117,12 +118,12 @@ function ProjectCard({
           target="_blank"
           rel="noreferrer"
         >
-          <ExternalLink size={13} /> Mã nguồn GitHub
+          <ExternalLink size={13} /> {t("Mã nguồn GitHub")}
         </a>
       )}
       <div className="project-progress">
         <div>
-          <span>Tiến độ</span>
+          <span>{t("Tiến độ")}</span>
           <strong>{progress}%</strong>
         </div>
         <div className="progress-track">
@@ -131,14 +132,14 @@ function ProjectCard({
       </div>
       <div className="project-meta">
         <span>
-          <Clock3 size={14} /> {project.updatedAt}
+          <Clock3 size={14} /> {t(project.updatedAt)}
         </span>
         <span>
-          <UsersRound size={14} /> {[...new Set(project.tasks.map(task => task.assigneeName).filter(Boolean))].join(", ") || "Chưa phân công"}
+          <UsersRound size={14} /> {[...new Set(project.tasks.map(task => task.assigneeName).filter(Boolean))].join(", ") || t("Chưa phân công")}
         </span>
       </div>
       <button className="card-continue" type="button" onClick={onOpen}>
-        Tiếp tục tại {stepLabels[project.currentScreen]} <ArrowRight size={16} />
+        {t("Tiếp tục tại")} {t(stepLabels[project.currentScreen])} <ArrowRight size={16} />
       </button>
     </article>
   );
@@ -164,30 +165,30 @@ function PublicProjectCard({
         project.technologies.hosting,
       ].filter(Boolean)
     ),
-  ].join(" + ");
+  ].map(tech => tech === "Không cần" ? t(tech) : tech).join(" + ");
 
   return (
     <article className="project-card public-project-card">
       <div className="project-card-top">
         <span className="public-badge">
-          <Eye size={13} /> Chỉ xem
+          <Eye size={13} /> {t("Chỉ xem")}
         </span>
         {project.verified ? (
           <span className="verified-badge">
-            <ShieldCheck size={13} /> Đã kiểm duyệt
+            <ShieldCheck size={13} /> {t("Đã kiểm duyệt")}
           </span>
         ) : (
-          <span className={`status-badge status-${displayStatus}`}>{statusLabels[displayStatus]}</span>
+          <span className={`status-badge status-${displayStatus}`}>{t(statusLabels[displayStatus])}</span>
         )}
       </div>
       <button className="project-card-main" type="button" onClick={onView}>
         <span className="project-icon public-icon">
           <Globe size={20} />
         </span>
-        <h2>{project.name}</h2>
-        <p>{project.description}</p>
+        <h2>{projectText(project, project.name)}</h2>
+        <p>{projectText(project, project.description)}</p>
         {project.courseName && (
-          <span className="public-course-meta">Môn học: {project.courseName}</span>
+          <span className="public-course-meta">{t("Môn học:")} {t(project.courseName)}</span>
         )}
         {technologies && (
           <span className="project-technologies">
@@ -202,12 +203,12 @@ function PublicProjectCard({
           target="_blank"
           rel="noreferrer"
         >
-          <ExternalLink size={13} /> Mã nguồn GitHub
+          <ExternalLink size={13} /> {t("Mã nguồn GitHub")}
         </a>
       )}
       <div className="project-progress">
         <div>
-          <span>Tiến độ tham khảo</span>
+          <span>{t("Tiến độ tham khảo")}</span>
           <strong>{progress}%</strong>
         </div>
         <div className="progress-track">
@@ -216,19 +217,19 @@ function PublicProjectCard({
       </div>
       <div className="project-meta">
         <span>
-          <UsersRound size={14} /> {project.authorGroup || "Nhóm khác"}
+          <UsersRound size={14} /> {t(project.authorGroup) || t("Nhóm khác")}
         </span>
         <span>
-          <Clock3 size={14} /> {project.expectedDuration}
+          <Clock3 size={14} /> {generated(project.expectedDuration)}
         </span>
       </div>
       <div className="public-card-actions">
         <button className="button secondary small-btn" type="button" onClick={onView}>
-          <Eye size={15} /> Xem chi tiết
+          <Eye size={15} /> {t("Xem chi tiết")}
         </button>
         {(project.status === "completed" || project.verified) && (
           <button className="button primary small-btn" type="button" onClick={onCompare}>
-            <GitCompareArrows size={15} /> Đối chiếu
+            <GitCompareArrows size={15} /> {t("Đối chiếu")}
           </button>
         )}
       </div>
@@ -250,31 +251,31 @@ function useProjectSearch(source: Project[]) {
     return source.filter(project => {
       if (filter !== "all" && getProjectDisplayStatus(project) !== filter) return false;
       const { frontend, backend, database, hosting } = project.technologies;
-      return searchText([project.name, project.description, project.field, frontend, backend, database, hosting]
+      return searchText([projectText(project, project.name), projectText(project, project.description), project.name, project.description, project.field, frontend, backend, database, hosting]
         .join(" ")).includes(term);
     });
-  }, [source, query, filter]);
+  }, [source, query, filter, language]);
 
   const toolbar = (
-    <section className="list-toolbar" aria-label="Tìm và lọc dự án">
+    <section className="list-toolbar" aria-label={t("Tìm và lọc dự án")}>
       <label className="search-field">
         <Search size={18} />
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Tìm theo tên, mô tả hoặc công nghệ..."
+          placeholder={t("Tìm theo tên, mô tả hoặc công nghệ...")}
         />
       </label>
       <DropdownSelect
         value={filter}
         onChange={setFilter}
-        ariaLabel="Lọc theo trạng thái"
+        ariaLabel={t("Lọc theo trạng thái")}
         icon={<Filter size={17} />}
         options={[
-          { value: "all", label: "Tất cả trạng thái" },
+          { value: "all", label: t("Tất cả trạng thái") },
           ...Object.entries(statusLabels).map(([value, label]) => ({
             value: value as ProjectStatus,
-            label,
+            label: t(label),
           })),
         ]}
       />
@@ -300,11 +301,11 @@ export function ProjectListPage() {
   return (
     <main className="list-page page-container wide">
       <PageHeading
-        title="Dự án của tôi"
+        title={t("Dự án của tôi")}
         actions={
           <div className="heading-actions">
             <button className="button primary" type="button" onClick={() => navigate("/projects/new")}>
-              + Tạo dự án mới
+              {t("+ Tạo dự án mới")}
             </button>
           </div>
         }
@@ -313,7 +314,7 @@ export function ProjectListPage() {
       {toolbar}
 
       {projects.length ? (
-        <section className="project-grid" aria-label="Danh sách dự án của tôi">
+        <section className="project-grid" aria-label={t("Danh sách dự án của tôi")}>
           {projects.map((project) => (
             <ProjectCard
               key={project.id}
@@ -327,11 +328,11 @@ export function ProjectListPage() {
       ) : (
         <EmptyState
           icon={<FolderOpen />}
-          title="Chưa có dự án phù hợp trong mục Dự án của tôi"
-          description="Bạn có thể tạo dự án mới hoặc tham khảo các dự án công khai."
+          title={t("Chưa có dự án phù hợp trong mục Dự án của tôi")}
+          description={t("Bạn có thể tạo dự án mới hoặc tham khảo các dự án công khai.")}
           action={
             <Link className="button secondary" to="/projects/public">
-              <Globe size={16} /> Xem dự án công khai
+              <Globe size={16} /> {t("Xem dự án công khai")}
             </Link>
           }
         />
@@ -342,7 +343,7 @@ export function ProjectListPage() {
             <button
               className="dialog-close"
               type="button"
-              aria-label="Đóng"
+              aria-label={t("Đóng")}
               onClick={() => setDeletingProject(null)}
             >
               <X />
@@ -350,11 +351,11 @@ export function ProjectListPage() {
             <span className="dialog-icon warning">
               <Trash2 />
             </span>
-            <h2 id="delete-project-title">Xóa dự án?</h2>
-            <p>Dự án “{deletingProject.name}” sẽ bị xóa khỏi danh sách Dự án của tôi.</p>
+            <h2 id="delete-project-title">{t("Xóa dự án?")}</h2>
+            <p>{t("Dự án “")}{projectText(deletingProject, deletingProject.name)}{t("” sẽ bị xóa khỏi danh sách Dự án của tôi.")}</p>
             <div className="dialog-actions">
               <button className="button secondary" type="button" onClick={() => setDeletingProject(null)}>
-                Hủy
+                {t("Hủy")}
               </button>
               <button
                 className="button danger"
@@ -364,7 +365,7 @@ export function ProjectListPage() {
                   setDeletingProject(null);
                 }}
               >
-                Xóa dự án
+                {t("Xóa dự án")}
               </button>
             </div>
         </Modal>
@@ -407,12 +408,12 @@ export function PublicProjectListPage() {
   return (
     <main className="list-page page-container wide">
       <PageHeading
-        title="Dự án công khai"
+        title={t("Dự án công khai")}
       />
       {toolbar}
 
       {projects.length ? (
-        <section className="project-grid" aria-label="Danh sách dự án công khai">
+        <section className="project-grid" aria-label={t("Danh sách dự án công khai")}>
           {projects.map((project) => (
             <PublicProjectCard
               key={project.id}
@@ -423,7 +424,7 @@ export function PublicProjectListPage() {
           ))}
         </section>
       ) : (
-        <p className="public-empty-note">Không có dự án công khai nào khớp bộ lọc hiện tại.</p>
+        <p className="public-empty-note">{t("Không có dự án công khai nào khớp bộ lọc hiện tại.")}</p>
       )}
 
       {comparingPublic && (
@@ -431,19 +432,19 @@ export function PublicProjectListPage() {
             <button
               className="dialog-close"
               type="button"
-              aria-label="Đóng"
+              aria-label={t("Đóng")}
               onClick={() => setComparingPublic(null)}
             >
               <X />
             </button>
-            <h2 id="compare-modal-title">Đối chiếu “{comparingPublic.name}” với dự án nào?</h2>
-            <p>Chọn dự án của bạn và màn hình muốn mở để so sánh trực tiếp.</p>
+            <h2 id="compare-modal-title">{t("Đối chiếu “")}{projectText(comparingPublic, comparingPublic.name)}{t("” với dự án nào?")}</h2>
+            <p>{t("Chọn dự án của bạn và màn hình muốn mở để so sánh trực tiếp.")}</p>
             <div className="compare-pick-list">
               {state.projects.filter(item => item.id !== comparingPublic.id).map((target) => (
                 <div className="compare-pick-row" key={target.id}>
                   <div>
-                    <strong>{target.name}</strong>
-                    <span>{[projectTypeLabel(target.projectType), target.field].filter(Boolean).join(", ")}</span>
+                    <strong>{projectText(target, target.name)}</strong>
+                    <span>{[t(projectTypeLabel(target.projectType)), projectText(target, target.field)].filter(Boolean).join(", ")}</span>
                   </div>
                   <div className="compare-pick-btns">
                     <button
@@ -451,14 +452,14 @@ export function PublicProjectListPage() {
                       className="button secondary small-btn"
                       onClick={() => applyCompareTarget(target, "requirements")}
                     >
-                      So sánh Yêu cầu
+                      {t("So sánh Yêu cầu")}
                     </button>
                     <button
                       type="button"
                       className="button primary small-btn"
                       onClick={() => applyCompareTarget(target, "technology")}
                     >
-                      So sánh Công nghệ
+                      {t("So sánh Công nghệ")}
                     </button>
                   </div>
                 </div>

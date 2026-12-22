@@ -1,3 +1,4 @@
+import { t, generated } from "../i18n";
 import {
   Annoyed,
   ArrowLeft,
@@ -88,33 +89,33 @@ export function UnderstandingRatingPage() {
     <main className="support-page rating-page">
       <div className="support-container">
         <PageHeading
-          title="Bạn cảm thấy mình được thấu hiểu ở mức nào?"
+          title={t("Bạn cảm thấy mình được thấu hiểu ở mức nào?")}
           actions={
             <button
               className="button ghost small-btn"
               type="button"
               onClick={() => navigate(responsesPath)}
             >
-              <ArrowLeft size={16} /> Quay lại phản hồi đồng cảm
+              <ArrowLeft size={16} /> {t("Quay lại phản hồi đồng cảm")}
             </button>
           }
         />
 
         {targetResponse && (
-          <section className="rated-target-preview" aria-label="Phản hồi đang được đánh giá">
+          <section className="rated-target-preview" aria-label={t("Phản hồi đang được đánh giá")}>
             <div className="rated-target-head">
               <Sparkles size={15} />
               <span>
-                Đánh giá phản hồi “{typeLabels[targetResponse.responseType]}”
+                {t("Đánh giá phản hồi “")}{t(typeLabels[targetResponse.responseType])}{t("”")}
               </span>
             </div>
-            <p>“{targetResponse.content}”</p>
+            <p>{t("“")}{generated(targetResponse.content)}{t("”")}</p>
           </section>
         )}
 
         <section className="rating-card">
           <fieldset>
-            <legend className="sr-only">Mức độ được thấu hiểu</legend>
+            <legend className="sr-only">{t("Mức độ được thấu hiểu")}</legend>
             <div className="rating-options">
               {ratings.map((item) => (
                 <label className={score === item.score ? "selected" : ""} key={item.score}>
@@ -127,7 +128,7 @@ export function UnderstandingRatingPage() {
                   />
                   <span className="rating-emoji">{item.icon}</span>
                   <span className="rating-number">{item.score}</span>
-                  <strong>{item.label}</strong>
+                  <strong>{t(item.label)}</strong>
                 </label>
               ))}
             </div>
@@ -135,27 +136,27 @@ export function UnderstandingRatingPage() {
 
           <label className="form-field">
             <span>
-              Điều gì trong phản hồi giúp ích cho bạn? <small>(không bắt buộc)</small>
+              {t("Điều gì trong phản hồi giúp ích cho bạn?")} <small>{t("(không bắt buộc)")}</small>
             </span>
             <textarea
               rows={4}
               value={note}
               onChange={(event) => updateNote(event.target.value)}
-              placeholder="Ví dụ: Phản hồi giúp mình nhìn vấn đề nhỏ hơn và dễ bắt đầu hơn..."
+              placeholder={t("Ví dụ: Phản hồi giúp mình nhìn vấn đề nhỏ hơn và dễ bắt đầu hơn...")}
             />
           </label>
 
           {score && (
             <p className="rating-saved" role="status">
-              <Heart size={17} /> Đã lưu đánh giá mức {score}
-              {targetResponse ? ` cùng phản hồi (${typeLabels[targetResponse.responseType]})` : ""}
+              <Heart size={17} /> {t("Đã lưu đánh giá mức")} {score}
+              {targetResponse ? ` ${t("cùng phản hồi (")}${t(typeLabels[targetResponse.responseType])})` : ""}
             </p>
           )}
         </section>
 
         {score && (
           <section className="next-step-card">
-            <h2>Bạn muốn làm gì tiếp theo?</h2>
+            <h2>{t("Bạn muốn làm gì tiếp theo?")}</h2>
             <div className="next-step-grid">
               {score <= 2 && hasAlternative ? (
                 <button
@@ -166,8 +167,8 @@ export function UnderstandingRatingPage() {
                 >
                   <MessageCircleMore />
                   <span>
-                    <strong>Xem phản hồi khác</strong>
-                    <small>Chuyển sang đọc một phản hồi khác phù hợp hơn</small>
+                    <strong>{t("Xem phản hồi khác")}</strong>
+                    <small>{t("Chuyển sang đọc một phản hồi khác phù hợp hơn")}</small>
                   </span>
                 </button>
               ) : (
@@ -178,12 +179,12 @@ export function UnderstandingRatingPage() {
                   {returnsToProgress ? <ArrowLeft /> : <FolderKanban />}
                   <span>
                     <strong>
-                      {returnsToProgress ? "Về theo dõi tiến độ" : returnsToPublic ? "Về dự án công khai" : "Về dự án của tôi"}
+                      {returnsToProgress ? t("Về theo dõi tiến độ") : returnsToPublic ? t("Về dự án công khai") : t("Về dự án của tôi")}
                     </strong>
                     <small>
                       {returnsToProgress
-                        ? "Tiếp tục công việc đang làm"
-                        : returnsToPublic ? "Tiếp tục tham khảo các dự án" : "Chọn hoặc tạo một dự án"}
+                        ? t("Tiếp tục công việc đang làm")
+                        : returnsToPublic ? t("Tiếp tục tham khảo các dự án") : t("Chọn hoặc tạo một dự án")}
                     </small>
                   </span>
                 </button>
@@ -195,8 +196,8 @@ export function UnderstandingRatingPage() {
               >
                 <ArrowLeft />
                 <span>
-                  <strong>Về chia sẻ ẩn danh</strong>
-                  <small>Quay lại trang đầu phần chia sẻ ẩn danh</small>
+                  <strong>{t("Về chia sẻ ẩn danh")}</strong>
+                  <small>{t("Quay lại trang đầu phần chia sẻ ẩn danh")}</small>
                 </span>
               </button>
             </div>

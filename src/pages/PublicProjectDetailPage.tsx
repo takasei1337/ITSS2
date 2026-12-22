@@ -1,3 +1,4 @@
+import { t, taskGuide, generated, taskName, projectText, requirementName, technology } from "../i18n";
 import { Modal, projectTypeLabel } from "../components/UI";
 import { isGitHubRepo, statusLabels } from "../utils/project";
 import {
@@ -62,11 +63,11 @@ export function PublicProjectDetailPage() {
     <main className="standalone-page page-container">
       <div className="public-readonly-banner" role="status">
         <Eye size={18} />
-        <strong>Dự án công khai</strong>
+        <strong>{t("Dự án công khai")}</strong>
       </div>
 
       <PageHeading
-        title={project.name}
+        title={projectText(project, project.name)}
         actions={
           <div className="heading-actions">
             <button
@@ -74,10 +75,10 @@ export function PublicProjectDetailPage() {
               type="button"
               onClick={() => navigate(`/projects/new?ref=${project.id}`)}
             >
-              <Plus size={16} /> Tạo dự án mới từ mẫu này
+              <Plus size={16} /> {t("Tạo dự án mới từ mẫu này")}
             </button>
             {(project.status === "completed" || project.verified) && <button className="button primary small-btn" type="button" onClick={handleCompareClick}>
-              <GitCompareArrows size={16} /> Đối chiếu với dự án của tôi
+              <GitCompareArrows size={16} /> {t("Đối chiếu với dự án của tôi")}
             </button>}
           </div>
         }
@@ -86,18 +87,18 @@ export function PublicProjectDetailPage() {
       <section className="result-metrics">
         <div>
           <UsersRound />
-          <strong>{project.memberCount}</strong>
-          <span>Quy mô nhóm</span>
+          <strong>{generated(project.memberCount)}</strong>
+          <span>{t("Quy mô nhóm")}</span>
         </div>
         <div>
           <Clock3 />
-          <strong>{project.expectedDuration}</strong>
-          <span>Thời gian thực hiện</span>
+          <strong>{generated(project.expectedDuration)}</strong>
+          <span>{t("Thời gian thực hiện")}</span>
         </div>
         <div>
           <CheckCircle2 />
           <strong>{progress}%</strong>
-          <span>Tiến độ đạt được</span>
+          <span>{t("Tiến độ đạt được")}</span>
         </div>
       </section>
 
@@ -105,21 +106,21 @@ export function PublicProjectDetailPage() {
         <section className="result-card">
           <header>
             <Layers />
-            <h2>Bài toán &amp; Kết quả</h2>
+            <h2>{t("Bài toán & Kết quả")}</h2>
           </header>
-          <h3>Vấn đề giải quyết</h3>
-          <p>{project.problemStatement}</p>
-          <h3>Mục tiêu</h3>
-          <p>{project.objective}</p>
+          <h3>{t("Vấn đề giải quyết")}</h3>
+          <p>{projectText(project, project.problemStatement)}</p>
+          <h3>{t("Mục tiêu")}</h3>
+          <p>{projectText(project, project.objective)}</p>
           {project.outcomeSummary && (
             <>
-              <h3>Kết quả tham khảo</h3>
-              <p>{project.outcomeSummary}</p>
+              <h3>{t("Kết quả tham khảo")}</h3>
+              <p>{projectText(project, project.outcomeSummary)}</p>
             </>
           )}
           {project.knownSkills.length > 0 && (
             <>
-              <h3>Kiến thức ban đầu của nhóm</h3>
+              <h3>{t("Kiến thức ban đầu của nhóm")}</h3>
               <div className="readonly-chip-row">
                 {project.knownSkills.map((skill) => (
                   <span className="readonly-chip" key={skill}>
@@ -134,29 +135,29 @@ export function PublicProjectDetailPage() {
         <section className="result-card">
           <header>
             <Code2 />
-            <h2>Công nghệ đã chọn</h2>
+            <h2>{t("Công nghệ đã chọn")}</h2>
           </header>
           <dl className="technology-summary">
             <div>
-              <dt>Frontend</dt>
-              <dd>{project.technologies.frontend || "Không dùng"}</dd>
+              <dt>{t("Frontend")}</dt>
+              <dd>{technology(project.technologies.frontend) || t("Không dùng")}</dd>
             </div>
             <div>
-              <dt>Backend</dt>
-              <dd>{project.technologies.backend || "Không dùng"}</dd>
+              <dt>{t("Backend")}</dt>
+              <dd>{technology(project.technologies.backend) || t("Không dùng")}</dd>
             </div>
             <div>
-              <dt>Database</dt>
-              <dd>{project.technologies.database || "Không dùng"}</dd>
+              <dt>{t("Database")}</dt>
+              <dd>{technology(project.technologies.database) || t("Không dùng")}</dd>
             </div>
             <div>
-              <dt>Hosting</dt>
-              <dd>{project.technologies.hosting || "Không dùng"}</dd>
+              <dt>{t("Hosting")}</dt>
+              <dd>{technology(project.technologies.hosting) || t("Không dùng")}</dd>
             </div>
           </dl>
           {project.technologies.note && (
             <p className="public-tech-note">
-              <strong>Lý do lựa chọn:</strong> {project.technologies.note}
+              <strong>{t("Lý do lựa chọn:")}</strong> {projectText(project, project.technologies.note)}
             </p>
           )}
         </section>
@@ -165,9 +166,9 @@ export function PublicProjectDetailPage() {
           <section className="result-card full source-code-card">
             <header>
               <GitBranch />
-              <h2>Mã nguồn dự án</h2>
+              <h2>{t("Mã nguồn dự án")}</h2>
             </header>
-            {project.sourceSummary && <p>{project.sourceSummary}</p>}
+            {project.sourceSummary && <p>{projectText(project, project.sourceSummary)}</p>}
             {isGitHubRepo(project.githubUrl) ? (
               <a
                 className="button secondary small-btn source-github-btn"
@@ -175,11 +176,11 @@ export function PublicProjectDetailPage() {
                 target="_blank"
                 rel="noreferrer"
               >
-                <ExternalLink size={15} /> Mở repository trên GitHub
+                <ExternalLink size={15} /> {t("Mở repository trên GitHub")}
               </a>
             ) : (
               <p className="muted-note">
-                Dự án mẫu minh họa chưa đính kèm link GitHub ngoài (bạn có thể gắn link GitHub thật khi tạo hoặc chỉnh sửa dự án của mình).
+                {t("Dự án mẫu minh họa chưa đính kèm link GitHub ngoài (bạn có thể gắn link GitHub thật khi tạo hoặc chỉnh sửa dự án của mình).")}
               </p>
             )}
           </section>
@@ -189,11 +190,11 @@ export function PublicProjectDetailPage() {
           <section className="result-card full">
             <header>
               <GitCompareArrows />
-              <h2>Lộ trình &amp; Các bước bắt đầu</h2>
+              <h2>{t("Lộ trình & Các bước bắt đầu")}</h2>
             </header>
             <ol className="roadmap-list">
               {project.starterRoadmap.map((step) => (
-                <li key={step}>{step}</li>
+                <li key={step}>{generated(step)}</li>
               ))}
             </ol>
           </section>
@@ -202,7 +203,7 @@ export function PublicProjectDetailPage() {
         <section className="result-card full">
           <header>
             <ListChecks />
-            <h2>Yêu cầu cốt lõi &amp; ưu tiên ({project.requirements.length})</h2>
+            <h2>{t("Yêu cầu cốt lõi & ưu tiên (")}{project.requirements.length})</h2>
           </header>
           <div className="result-list">
             {project.requirements.map((req) => (
@@ -212,9 +213,9 @@ export function PublicProjectDetailPage() {
                 </span>
                 <div>
                   <strong>
-                    {req.title} <em className={`priority-tag tag-${req.priority}`}>{priorityLabels[req.priority]}</em>
+                    {requirementName(req)} <em className={`priority-tag tag-${req.priority}`}>{t(priorityLabels[req.priority])}</em>
                   </strong>
-                  {req.description && <p>{req.description}</p>}
+                  {req.description && <p>{projectText(project, req.description)}</p>}
                 </div>
               </div>
             ))}
@@ -224,33 +225,33 @@ export function PublicProjectDetailPage() {
         <section className="result-card full">
           <header>
             <ListChecks />
-            <h2>Công việc mẫu</h2>
-            <span className="preview-count">{project.tasks.length} việc</span>
+            <h2>{t("Công việc mẫu")}</h2>
+            <span className="preview-count">{project.tasks.length} {t("việc")}</span>
           </header>
-          {!project.tasks.length && <p>Dự án này chưa có công việc mẫu.</p>}
+          {!project.tasks.length && <p>{t("Dự án này chưa có công việc mẫu.")}</p>}
           <div className="public-task-list">
             {project.tasks.map((task) => (
               <article className="public-task-item" key={task.id}>
                 <div className="public-task-head">
-                  <h3>{task.title}</h3>
+                  <h3>{taskName(task)}</h3>
                   <span className={"public-status " + task.status}>
                     {task.status === "done" ? <CheckCircle2 size={14} /> : <Clock3 size={14} />}
-                    {statusLabels[task.status]}
+                    {t(statusLabels[task.status])}
                   </span>
                 </div>
                 {task.howToSteps && task.howToSteps.length > 0 && (
                   <div className="task-guide-block">
-                    <strong>Cách thực hiện</strong>
+                    <strong>{t("Cách thực hiện")}</strong>
                     <ol>
                       {task.howToSteps.map((step) => (
-                        <li key={step}>{step}</li>
+                        <li key={step}>{taskGuide(task, "howToSteps", step)}</li>
                       ))}
                     </ol>
                   </div>
                 )}
                 {task.acceptanceCriteria && (
                   <p className="task-criteria-line">
-                    <strong><Target size={16} /> Tiêu chí hoàn thành</strong>{task.acceptanceCriteria}
+                    <strong><Target size={16} /> {t("Tiêu chí hoàn thành")}</strong>{taskGuide(task, "acceptanceCriteria", task.acceptanceCriteria)}
                   </p>
                 )}
               </article>
@@ -261,8 +262,8 @@ export function PublicProjectDetailPage() {
 
       {pickTargetOpen && (
         <Modal labelledBy="compare-pick-title" onDismiss={() => setPickTargetOpen(false)} className="compare-pick-dialog">
-            <h2 id="compare-pick-title">Chọn dự án của bạn để đối chiếu</h2>
-            <p>Dự án công khai “{project.name}” sẽ được mở ở phần Xác định yêu cầu và Chọn công nghệ.</p>
+            <h2 id="compare-pick-title">{t("Chọn dự án của bạn để đối chiếu")}</h2>
+            <p>{t("Dự án công khai “")}{projectText(project, project.name)}{t("” sẽ được mở ở phần Xác định yêu cầu và Chọn công nghệ.")}</p>
             <div className="compare-pick-list">
               {state.projects.filter(item => item.id !== project.id).map((target) => (
                 <button
@@ -271,14 +272,14 @@ export function PublicProjectDetailPage() {
                   className="compare-pick-item"
                   onClick={() => compareWithProject(target, "requirements")}
                 >
-                  <strong>{target.name}</strong>
-                  <span>{[projectTypeLabel(target.projectType), target.field].filter(Boolean).join(", ")}</span>
+                  <strong>{projectText(target, target.name)}</strong>
+                  <span>{[t(projectTypeLabel(target.projectType)), projectText(target, target.field)].filter(Boolean).join(", ")}</span>
                 </button>
               ))}
             </div>
             <div className="dialog-actions">
               <button className="button secondary" type="button" onClick={() => setPickTargetOpen(false)}>
-                Hủy
+                {t("Hủy")}
               </button>
             </div>
         </Modal>

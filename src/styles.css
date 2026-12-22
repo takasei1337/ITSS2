@@ -157,6 +157,33 @@ p {
   align-items: center;
   gap: 12px;
 }
+.language-switch {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #f5f8fc;
+}
+.language-switch button {
+  min-width: 32px;
+  height: 28px;
+  padding: 0 5px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #475569;
+  cursor: pointer;
+}
+.language-switch button[aria-pressed="true"] {
+  color: white;
+  background: var(--primary);
+}
+:lang(ja) body {
+  font-family: "Yu Gothic UI", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+  line-break: strict;
+}
 .header-link,
 .header-support-btn {
   display: inline-flex;
@@ -4192,6 +4219,28 @@ p {
   .current-project {
     display: none;
   }
+}
+
+@media (max-width: 1100px) {
+  .app-header { gap: 8px; padding-inline: 12px; }
+  .header-actions { gap: 6px; }
+  .brand-text { display: none; }
+}
+@media (max-width: 850px) {
+  .header-link:not(.header-guide) { display: none; }
+  .menu-popover a { display: flex; }
+}
+@media (max-width: 520px) {
+  .app-header { padding-inline: 6px; gap: 3px; grid-template-columns: auto 1fr; }
+  .header-actions { grid-column: 2; gap: 3px; }
+  .current-project { display: none; }
+  .header-support-btn, .header-guide { width: 84px; min-height: 40px; white-space: normal; padding: 3px; justify-content: center; }
+  .header-actions .header-support-btn svg, .header-actions .header-guide svg { display: none; }
+  .header-actions .icon-button { width: 28px; }
+  .language-switch button { min-width: 28px; }
+}
+@media (max-width: 329px) {
+  .app-header .brand { display: none; }
 }
 
 @media (max-width: 440px) {

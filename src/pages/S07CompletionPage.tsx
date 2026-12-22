@@ -1,3 +1,4 @@
+import { t, requirementName } from "../i18n";
 import { AlertTriangle, CheckCircle2, ClipboardCheck, MonitorSmartphone, NotebookText, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 import { PageHeading } from "../components/UI";
@@ -27,24 +28,24 @@ export function CompletionPage({ projectId }: { projectId: string }) {
   return (
     <>
       <PageHeading
-        title="Kiểm tra hoàn thiện"
+        title={t("Kiểm tra hoàn thiện")}
       />
       {!unfinishedMust.length && !hasCompletedWork(project) && (
         <div className="inline-alert warning">
           <AlertTriangle />
-          <span>Hoàn thành ít nhất một công việc để mở Kết quả.{" "}
+          <span>{t("Hoàn thành ít nhất một công việc để mở Kết quả.")}{" "}
             <Link to={"/projects/" + projectId + (project.tasks.length ? "/progress" : "/planning")}>
-              {project.tasks.length ? "Xem tiến độ" : "Thêm công việc"}
+              {project.tasks.length ? t("Xem tiến độ") : t("Thêm công việc")}
             </Link>
           </span>
         </div>
       )}
-      {unfinishedMust.length > 0 && <div className="inline-alert warning"><AlertTriangle /><div><strong>Còn {unfinishedMust.length} yêu cầu bắt buộc chưa có công việc hoàn thành</strong><p>{unfinishedMust.map((item) => item.title).join(", ")}</p></div></div>}
+      {unfinishedMust.length > 0 && <div className="inline-alert warning"><AlertTriangle /><div><strong>{t("Còn")} {unfinishedMust.length} {t("yêu cầu bắt buộc chưa có công việc hoàn thành")}</strong><p>{unfinishedMust.map(requirementName).join(", ")}</p></div></div>}
       <section className="checklist-card completion-single">
-        <header><div><h2>Danh sách kiểm tra</h2><p>{completedChecks}/{checks.length} mục đã xác nhận</p></div><div className="mini-progress"><span style={{ width: `${(completedChecks / checks.length) * 100}%` }} /></div></header>
+        <header><div><h2>{t("Danh sách kiểm tra")}</h2><p>{completedChecks}/{checks.length} {t("mục đã xác nhận")}</p></div><div className="mini-progress"><span style={{ width: `${(completedChecks / checks.length) * 100}%` }} /></div></header>
         {checks.map((item) => {
           const Icon = item.icon;
-          return <label className={`check-item ${completion[item.key] ? "checked" : ""}`} key={item.key}><input type="checkbox" checked={completion[item.key]} onChange={(event) => toggleCheck(item.key, event.target.checked)} /><span className="check-visual"><CheckCircle2 /></span><Icon className="check-icon" /><span><strong>{item.title}</strong><small>{item.description}</small></span></label>;
+          return <label className={`check-item ${completion[item.key] ? "checked" : ""}`} key={item.key}><input type="checkbox" checked={completion[item.key]} onChange={(event) => toggleCheck(item.key, event.target.checked)} /><span className="check-visual"><CheckCircle2 /></span><Icon className="check-icon" /><span><strong>{t(item.title)}</strong><small>{t(item.description)}</small></span></label>;
         })}
       </section>
     </>

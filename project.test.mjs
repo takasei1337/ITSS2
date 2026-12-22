@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { generated, projectText, requirementName, setLanguage, t, taskGuide, taskName } from "./src/i18n/index.ts";
 import { projectNumbers, requirementTitleError, validProjectNumber } from "./src/utils/project.ts";
 import { getFirstWeekTaskSuggestions, hasCompletedWork, mergeEditedRows, unfinishedRequired } from "./src/utils/project.ts";
 import { localDay, deadlineNotice, canViewResult, getTechnologyRecommendations, findSimilarPublicProjects, getProjectDisplayStatus } from "./src/utils/project.ts";
@@ -34,6 +35,34 @@ test("Hạn theo ngày địa phương, qua năm và mở lại việc", () => {
 
 const base = { id: "mine", projectType: "Web app", assigneeNames: "", name: "Đặt phòng", field: "", problemStatement: "Sinh viên cần phòng trống", objective: "Đặt phòng tự học", technologies: {}, requirements: [], tasks: [] };
 const must = title => [{ id: "r", priority: "must", title }];
+test("Thuật ngữ tiếng Nhật theo tài liệu nhóm, dữ liệu nhập tay và mẫu tách riêng", () => {
+  const title = "Đăng nhập";
+  try {
+    setLanguage("ja");
+    assert.equal(t("Trao đổi nhóm"), "グループ対話");
+    assert.equal(t("Đối chiếu dự án tương tự"), "類似プロジェクトとの照合");
+    assert.equal(t("Tiêu chí hoàn thành"), "完了基準");
+    assert.equal(projectText({ id: "sample-room" }, "Đặt phòng tự học"), "自習室予約");
+    assert.equal(projectText({ id: "project-100" }, "Đặt phòng tự học"), "Đặt phòng tự học");
+    assert.equal(taskName({ title, fromTemplate: false }), title);
+    assert.equal(requirementName({ title, fromTemplate: true }), "ログイン");
+    assert.equal(taskGuide({ editedGuide: { beginnerTip: true } }, "beginnerTip", title), title);
+    assert.equal(generated("Còn 2 ngày"), "あと2日");
+    assert.equal(generated("Triển khai bản demo lên Vercel"), "Vercelにデモ版をデプロイ");
+  } finally {
+    setLanguage("vi");
+  }
+  assert.equal(requirementName({ title, fromTemplate: true }), title);
+});
+
+test("Đề tài tiếng Nhật đối chiếu được với mẫu tiếng Việt", () => {
+  const target = { ...base, name: "自習室の予約", problemStatement: "空室が分からない", objective: "空室を検索" };
+  const sample = { ...base, isPublic: true, status: "completed", id: "sample-room" };
+  const other = { ...sample, id: "store", name: "Cửa hàng", problemStatement: "Giỏ hàng", objective: "" };
+  const result = findSimilarPublicProjects(target, [other, sample]);
+  assert.equal(result.bestMatch.id, "sample-room");
+  assert.equal(result.weak, false);
+});
 test("Kế hoạch tuần đầu dùng kỹ năng, lọc trùng và tách yêu cầu khỏi mẫu", () => {
   const project = { ...base, memberSkills: "An: Vue\nBình: PostgreSQL\nMinh: Node.js",
     technologies: { frontend: "Vue", backend: "Node.js", database: "PostgreSQL", hosting: "Vercel" } };

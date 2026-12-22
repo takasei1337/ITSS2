@@ -1,3 +1,4 @@
+import { t, language, projectText } from "../i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Code2, Lightbulb, Target, UserRound } from "lucide-react";
 import { useEffect } from "react";
@@ -74,6 +75,8 @@ export function ProjectSetupPage() {
   const {
     control,
     register,
+    resetField,
+    getFieldState,
     handleSubmit,
     formState: { errors },
   } = useForm<FormData>({
@@ -98,13 +101,13 @@ export function ProjectSetupPage() {
           isPublic: Boolean(existingProject.isPublic),
         }
       : {
-          name: prefillPublic ? prefillPublic.name + " (bản sao)" : "",
-          problemStatement: prefillPublic?.problemStatement ?? "",
+          name: prefillPublic ? projectText(prefillPublic, prefillPublic.name) + " " + t("(bản sao)") : "",
+          problemStatement: prefillPublic ? projectText(prefillPublic, prefillPublic.problemStatement) : "",
           targetUsers: "",
-          objective: prefillPublic?.objective ?? "",
+          objective: prefillPublic ? projectText(prefillPublic, prefillPublic.objective) : "",
           memberSkills: "",
           projectType: prefillPublic?.projectType ?? "Web app",
-          field: prefillPublic?.field ?? "",
+          field: prefillPublic ? projectText(prefillPublic, prefillPublic.field) : "",
           ...projectNumbers(),
           knownSkills: [],
           knownSkillsNote: "",
@@ -116,15 +119,31 @@ export function ProjectSetupPage() {
         },
   });
 
+  // Refresh untouched example fields only. Switching languages must preserve drafts.
+  useEffect(() => {
+    const source = existingProject ?? prefillPublic;
+    if (!source) return;
+    for (const key of ["name", "problemStatement", "objective", "field", "targetUsers"] as const) {
+      if (getFieldState(key).isDirty || (!existingProject && key === "targetUsers")) continue;
+      const copy = !existingProject && key === "name" ? " " + t("(bản sao)") : "";
+      resetField(key, { defaultValue: projectText(source, source[key]) + copy });
+    }
+  }, [language, projectId, refFromQuery, resetField, getFieldState]);
+
   const referenceOptions = [
-    { value: "", label: "Tự động gợi ý theo đề tài" },
+    { value: "", label: t("Tự động gợi ý theo đề tài") },
     ...publicProjects.filter(item => item.id !== projectId).map((item) => ({
       value: item.id,
-      label: `${item.name} (${projectTypeLabel(item.projectType)})`,
+      label: `${projectText(item, item.name)} (${t(projectTypeLabel(item.projectType))})`,
     })),
   ];
 
   const submit = handleSubmit(({ durationUnit, ...data }) => {
+    if (existingProject) {
+      for (const key of ["name", "problemStatement", "objective", "field", "targetUsers"] as const) {
+        if (!getFieldState(key).isDirty) data[key] = existingProject[key];
+      }
+    }
     if (data.memberCount) data.memberCount = Number(data.memberCount) + " người";
     if (data.expectedDuration) data.expectedDuration = Number(data.expectedDuration) + " " + durationUnit;
     const id = existingProject?.id ?? `project-${Date.now()}`;
@@ -182,60 +201,60 @@ export function ProjectSetupPage() {
     <ProjectStepper project={existingProject} current="S02" />
     <main className="standalone-page page-container">
       <PageHeading
-        title={existingProject ? "Điều chỉnh thông tin dự án" : "Khởi tạo dự án"}
+        title={existingProject ? t("Điều chỉnh thông tin dự án") : t("Khởi tạo dự án")}
         actions={
           <div className="heading-actions">
             <button className="button primary small-btn" type="button" onClick={submit}>
-              {existingProject ? "Lưu điều chỉnh" : "Tạo dự án"}
+              {existingProject ? t("Lưu điều chỉnh") : t("Tạo dự án")}
             </button>
           </div>
         }
       />
-      {errors.githubUrl && <p role="alert">{errors.githubUrl.message}</p>}
+      {errors.githubUrl && <p role="alert">{t(errors.githubUrl.message)}</p>}
       <form className="form-layout" onSubmit={submit}>
         <div className="form-main">
           <section className="form-card">
             <div className="section-title">
               <Lightbulb />
               <div>
-                <h2>Ý tưởng dự án</h2>
+                <h2>{t("Ý tưởng dự án")}</h2>
               </div>
             </div>
             <label className="form-field">
               <span>
-                Tên dự án <b>*</b>
+                {t("Tên dự án")} <b>*</b>
               </span>
-              <input {...register("name")} placeholder="Ví dụ: Website quản lý đồ án nhóm" autoFocus />
-              <FieldError>{errors.name?.message}</FieldError>
+              <input {...register("name")} placeholder={t("Ví dụ: Website quản lý đồ án nhóm")} autoFocus />
+              <FieldError>{t(errors.name?.message)}</FieldError>
             </label>
             <label className="form-field">
               <span>
-                Vấn đề bạn muốn giải quyết <b>*</b>
+                {t("Vấn đề bạn muốn giải quyết")} <b>*</b>
               </span>
               <textarea
                 {...register("problemStatement")}
                 rows={3}
-                placeholder="Ví dụ: Sinh viên không biết phòng tự học nào còn trống."
+                placeholder={t("Ví dụ: Sinh viên không biết phòng tự học nào còn trống.")}
               />
-              <FieldError>{errors.problemStatement?.message}</FieldError>
+              <FieldError>{t(errors.problemStatement?.message)}</FieldError>
             </label>
           </section>
 
           <details className="form-card setup-extra">
-            <summary>Thông tin nhóm, mục tiêu và dự án tham khảo</summary>
+            <summary>{t("Thông tin nhóm, mục tiêu và dự án tham khảo")}</summary>
             <div className="section-title">
               <Target />
               <div>
-                <h2>Định hướng ban đầu</h2>
+                <h2>{t("Định hướng ban đầu")}</h2>
               </div>
             </div>
             <div className="form-grid">
               <label className="form-field">
-                <span>Người dùng mục tiêu</span>
-                <input {...register("targetUsers")} placeholder="Ai sẽ sử dụng sản phẩm?" />
+                <span>{t("Người dùng mục tiêu")}</span>
+                <input {...register("targetUsers")} placeholder={t("Ai sẽ sử dụng sản phẩm?")} />
               </label>
               <div className="form-field">
-                <span>Loại dự án</span>
+                <span>{t("Loại dự án")}</span>
                 <Controller
                   control={control}
                   name="projectType"
@@ -243,8 +262,8 @@ export function ProjectSetupPage() {
                     <DropdownSelect
                       value={field.value}
                       onChange={field.onChange}
-                      options={projectTypeOptions}
-                      ariaLabel="Loại dự án"
+                      options={projectTypeOptions.map(option => ({ ...option, label: t(option.label) }))}
+                      ariaLabel={t("Loại dự án")}
                       fullWidth
                     />
                   )}
@@ -253,18 +272,18 @@ export function ProjectSetupPage() {
             </div>
             <div className="form-grid">
               <label className="form-field">
-                <span>Lĩnh vực</span>
-                <input {...register("field")} placeholder="Ví dụ: Web" />
+                <span>{t("Lĩnh vực")}</span>
+                <input {...register("field")} placeholder={t("Ví dụ: Web")} />
               </label>
-              <ProjectNumberField input={register("memberCount")} error={errors.memberCount?.message} />
+              <ProjectNumberField input={register("memberCount")} error={t(errors.memberCount?.message)} />
             </div>
             <div className="form-grid">
               <Controller control={control} name="durationUnit" render={({ field }) => (
-                <ProjectNumberField input={register("expectedDuration")} error={errors.expectedDuration?.message}
+                <ProjectNumberField input={register("expectedDuration")} error={t(errors.expectedDuration?.message)}
                   unit={{ value: field.value, onChange: field.onChange }} />
               )} />
               <div className="form-field">
-                <span>Dự án công khai đối chiếu</span>
+                <span>{t("Dự án công khai đối chiếu")}</span>
                 <Controller
                   control={control}
                   name="referenceProjectId"
@@ -273,8 +292,8 @@ export function ProjectSetupPage() {
                       value={field.value}
                       onChange={field.onChange}
                       options={referenceOptions}
-                      searchPlaceholder="Tìm dự án công khai..."
-                      ariaLabel="Dự án công khai đối chiếu"
+                      searchPlaceholder={t("Tìm dự án công khai...")}
+                      ariaLabel={t("Dự án công khai đối chiếu")}
                       fullWidth
                     />
                   )}
@@ -282,23 +301,23 @@ export function ProjectSetupPage() {
               </div>
             </div>
             <label className="form-field">
-              <span>Mục tiêu mong muốn</span>
+              <span>{t("Mục tiêu mong muốn")}</span>
               <textarea
                 {...register("objective")}
                 rows={3}
-                placeholder="Sản phẩm giúp tạo ra thay đổi gì?"
+                placeholder={t("Sản phẩm giúp tạo ra thay đổi gì?")}
               />
             </label>
             <div className="form-grid">
               <label className="form-field">
-                <span>Người phụ trách dự kiến</span>
+                <span>{t("Người phụ trách dự kiến")}</span>
                 <div className="input-with-icon">
                   <UserRound size={17} />
-                  <input {...register("assigneeNames")} placeholder="Ví dụ: Mai, An" />
+                  <input {...register("assigneeNames")} placeholder={t("Ví dụ: Mai, An")} />
                 </div>
               </label>
               <div className="form-field">
-                <span>Thời hạn dự kiến</span>
+                <span>{t("Thời hạn dự kiến")}</span>
                 <Controller
                   control={control}
                   name="targetDate"
@@ -306,7 +325,7 @@ export function ProjectSetupPage() {
                     <AccessibleDateField
                       value={field.value}
                       onChange={field.onChange}
-                      label="Thời hạn dự kiến"
+                      label={t("Thời hạn dự kiến")}
                     />
                   )}
                 />
@@ -314,18 +333,18 @@ export function ProjectSetupPage() {
             </div>
           </details>
           <details className="form-card setup-extra">
-            <summary>GitHub và quyền hiển thị</summary>
+            <summary>{t("GitHub và quyền hiển thị")}</summary>
             <div className="form-grid">
               <label className="form-field">
-                <span>Link GitHub mã nguồn</span>
+                <span>{t("Link GitHub mã nguồn")}</span>
                 <input
                   {...register("githubUrl")}
                   placeholder="https://github.com/nhom-ban/ten-du-an"
                 />
-                <FieldError>{errors.githubUrl?.message}</FieldError>
+                <FieldError>{t(errors.githubUrl?.message)}</FieldError>
               </label>
               <div className="form-field">
-                <span>Quyền hiển thị dự án</span>
+                <span>{t("Quyền hiển thị dự án")}</span>
                 <Controller
                   control={control}
                   name="isPublic"
@@ -333,8 +352,8 @@ export function ProjectSetupPage() {
                     <DropdownSelect
                       value={field.value ? "public" : "private"}
                       onChange={(value) => field.onChange(value === "public")}
-                      options={visibilityOptions}
-                      ariaLabel="Quyền hiển thị dự án"
+                      options={visibilityOptions.map(option => ({ ...option, label: t(option.label) }))}
+                      ariaLabel={t("Quyền hiển thị dự án")}
                       fullWidth
                     />
                   )}
@@ -344,15 +363,15 @@ export function ProjectSetupPage() {
           </details>
 
           <details className="form-card setup-extra" id="known-skills" open={location.hash === "#known-skills"}>
-            <summary>Kỹ năng chung và từng thành viên</summary>
+            <summary>{t("Kỹ năng chung và từng thành viên")}</summary>
             <label className="form-field">
-              <span>Kỹ năng từng người - mỗi dòng một thành viên</span>
+              <span>{t("Kỹ năng từng người - mỗi dòng một thành viên")}</span>
               <textarea rows={3} {...register("memberSkills")} placeholder={"An: Node.js, PostgreSQL\nMai: React, Firebase"} />
             </label>
             <div className="section-title">
               <Code2 />
               <div>
-                <h2>Kiến thức sẵn có của nhóm</h2>
+                <h2>{t("Kiến thức sẵn có của nhóm")}</h2>
               </div>
             </div>
             <Controller
@@ -368,7 +387,7 @@ export function ProjectSetupPage() {
                   );
                 };
                 return (
-                  <div className="skill-chip-grid" role="group" aria-label="Kiến thức sẵn có của nhóm">
+                  <div className="skill-chip-grid" role="group" aria-label={t("Kiến thức sẵn có của nhóm")}>
                     {KNOWN_SKILL_OPTIONS.map((skill) => {
                       const active = field.value.includes(skill);
                       return (
@@ -389,21 +408,21 @@ export function ProjectSetupPage() {
               }}
             />
             <label className="form-field skill-other-field">
-              <span>Kiến thức / kỹ năng khác</span>
+              <span>{t("Kiến thức / kỹ năng khác")}</span>
               <input
                 {...register("knownSkillsNote")}
-                placeholder="Ví dụ: Next.js, C#, MongoDB, Figma..."
+                placeholder={t("Ví dụ: Next.js, C#, MongoDB, Figma...")}
               />
             </label>
           </details>
         </div>
         <aside className="form-aside">
-          <h3>Một mô tả tốt nên trả lời</h3>
+          <h3>{t("Một mô tả tốt nên trả lời")}</h3>
           <ol>
-            <li>Ai đang gặp vấn đề?</li>
-            <li>Vấn đề xảy ra khi nào?</li>
-            <li>Hậu quả hiện tại là gì?</li>
-            <li>Nhóm đã quen công nghệ nào và có bao nhiêu thời gian?</li>
+            <li>{t("Ai đang gặp vấn đề?")}</li>
+            <li>{t("Vấn đề xảy ra khi nào?")}</li>
+            <li>{t("Hậu quả hiện tại là gì?")}</li>
+            <li>{t("Nhóm đã quen công nghệ nào và có bao nhiêu thời gian?")}</li>
           </ol>
         </aside>
       </form>

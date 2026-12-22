@@ -1,3 +1,4 @@
+import { t, generated, language } from "../i18n";
 import {
   useCallback,
   useEffect,
@@ -68,8 +69,8 @@ export function ReferenceProjectInfo({ project }: { project: Project }) {
   return (
     <>
       <dl className="preview-facts">
-        {type && <><dt>Loại dự án</dt><dd>{type}</dd></>}
-        {project.expectedDuration && <><dt>Thời gian dự kiến</dt><dd>{project.expectedDuration}</dd></>}
+        {type && <><dt>{t("Loại dự án")}</dt><dd>{t(type)}</dd></>}
+        {project.expectedDuration && <><dt>{t("Thời gian dự kiến")}</dt><dd>{generated(project.expectedDuration)}</dd></>}
       </dl>
     </>
   );
@@ -122,7 +123,7 @@ export function ActionBar({
       <div className="heading-actions">
         {extra}
         <button className="button ghost small-btn" type="button" onClick={onBack}>
-          <ArrowLeft size={16} /> {backLabel}
+          <ArrowLeft size={16} /> {t(backLabel)}
         </button>
         <button
           className="button primary small-btn"
@@ -130,7 +131,7 @@ export function ActionBar({
           onClick={onNext}
           disabled={disabled}
         >
-          {nextLabel} <ArrowRight size={16} />
+          {t(nextLabel)} <ArrowRight size={16} />
         </button>
       </div>
     );
@@ -140,11 +141,11 @@ export function ActionBar({
       <div>
         {extra}
         <button className="button ghost" type="button" onClick={onBack}>
-          <ArrowLeft size={18} /> {backLabel}
+          <ArrowLeft size={18} /> {t(backLabel)}
         </button>
       </div>
       <button className="button primary" type="button" onClick={onNext} disabled={disabled}>
-        {nextLabel} <ArrowRight size={18} />
+        {t(nextLabel)} <ArrowRight size={18} />
       </button>
     </div>
   );
@@ -241,11 +242,11 @@ export function DropdownSelect<T extends string>({
   onChange,
   icon,
   ariaLabel,
-  placeholder = "Chọn...",
+  placeholder = t("Chọn..."),
   size = "md",
   fullWidth = false,
   wrapLabels = false,
-  searchPlaceholder = "Tìm kiếm...",
+  searchPlaceholder = t("Tìm kiếm..."),
   minMenuWidth,
   className = "",
   disabled = false,
@@ -393,7 +394,7 @@ export function DropdownSelect<T extends string>({
                 </button>
               ))}
             </div>
-            {searchPlaceholder && !visibleOptions.length && <p role="status">Không tìm thấy kết quả phù hợp.</p>}
+            {searchPlaceholder && !visibleOptions.length && <p role="status">{t("Không tìm thấy kết quả phù hợp.")}</p>}
           </div>,
           document.body
         )}
@@ -548,8 +549,8 @@ export function AccessibleDateField({
       <button
         className="date-picker-button"
         type="button"
-        aria-label={`Mở lịch chọn ${label.toLowerCase()}`}
-        title={`Mở lịch chọn ${label.toLowerCase()}`}
+        aria-label={`${t("Mở lịch chọn")} ${label.toLowerCase()}`}
+        title={`${t("Mở lịch chọn")} ${label.toLowerCase()}`}
         aria-expanded={open}
         onClick={toggleOpen}
         disabled={disabled}
@@ -565,7 +566,7 @@ export function AccessibleDateField({
             onKeyDown={cycleDialogFocus}
             role="dialog"
             aria-modal="true"
-            aria-label={`Lịch chọn ${label.toLowerCase()}`}
+            aria-label={`${t("Lịch chọn")} ${label.toLowerCase()}`}
             style={popoverStyle}
           >
             <div className="calendar-header">
@@ -573,30 +574,30 @@ export function AccessibleDateField({
                 type="button"
                 className="cal-nav-btn"
                 onClick={() => setViewDate(new Date(viewYear, viewMonth - 1, 1))}
-                aria-label="Tháng trước"
+                aria-label={t("Tháng trước")}
               >
                 <ChevronLeft size={16} />
               </button>
               <span className="cal-month-title">
-                Tháng {viewMonth + 1}, {viewYear}
+                {language === "ja" ? `${viewYear}年${viewMonth + 1}月` : `Tháng ${viewMonth + 1}, ${viewYear}`}
               </span>
               <button
                 type="button"
                 className="cal-nav-btn"
                 onClick={() => setViewDate(new Date(viewYear, viewMonth + 1, 1))}
-                aria-label="Tháng sau"
+                aria-label={t("Tháng sau")}
               >
                 <ChevronRight size={16} />
               </button>
             </div>
             <div className="calendar-weekdays">
-              <span>T2</span>
-              <span>T3</span>
-              <span>T4</span>
-              <span>T5</span>
-              <span>T6</span>
-              <span>T7</span>
-              <span>CN</span>
+              <span>{t("T2")}</span>
+              <span>{t("T3")}</span>
+              <span>{t("T4")}</span>
+              <span>{t("T5")}</span>
+              <span>{t("T6")}</span>
+              <span>{t("T7")}</span>
+              <span>{t("CN")}</span>
             </div>
             <div className="calendar-grid">
               {calendarCells.map((cell) => {
@@ -628,7 +629,7 @@ export function AccessibleDateField({
                   rootRef.current?.querySelector("button")?.focus();
                 }}
               >
-                Xóa
+                {t("Xóa")}
               </button>
               <button
                 type="button"
@@ -639,7 +640,7 @@ export function AccessibleDateField({
                   rootRef.current?.querySelector("button")?.focus();
                 }}
               >
-                Hôm nay
+                {t("Hôm nay")}
               </button>
             </div>
           </div>,
