@@ -28,7 +28,7 @@ export function t(text: string | undefined): string {
 }
 
 export function projectText(project: Pick<Project, "id">, value?: string) {
-  return /^(sample-|public-|group-capstone$)/.test(project.id) ? t(value) : value ?? "";
+  return /^(sample-|public-|group-capstone$|demo-)/.test(project.id) ? t(value) : value ?? "";
 }
 
 export function technology(value?: string) {
@@ -36,7 +36,7 @@ export function technology(value?: string) {
 }
 
 export function authorLabel(name: string) {
-  return ["Thành viên ẩn danh", "Thành viên trong nhóm", "Sinh viên CNTT (K66)", "Mentor học phần"].includes(name)
+  return ["Thành viên ẩn danh", "Thành viên trong nhóm", "Sinh viên CNTT (K66)", "Mentor học phần", "Thế Anh"].includes(name)
     ? t(name) : name;
 }
 

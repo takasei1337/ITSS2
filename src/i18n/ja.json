@@ -887,5 +887,20 @@
   "Database": "データベース",
   "Hosting": "ホスティング",
   "Local": "ローカル",
-  "Chưa triển khai": "今回は対象外"
+  "Chưa triển khai": "今回は対象外",
+  "Ứng dụng đặt phòng tự học": "自習室予約アプリ",
+  "Sinh viên đến khu tự học nhưng thường hết chỗ, không biết phòng nào còn trống trước khi đi.": "自習室に行っても満席が多く、行く前にどの部屋が空いているか分からない。",
+  "Sinh viên tự học trong trường": "学内で自習室を使う学生",
+  "Xem phòng trống theo khung giờ và đặt phòng nhanh, tránh hai người đặt trùng giờ.": "時間帯別の空室を確認し、重複せずにすぐ予約できるようにする。",
+  "6 tuần": "6週間",
+  "Phong, Thế Anh, Bình, Chi": "フォン、テ・アン、ビン、チ",
+  "Phong": "フォン",
+  "Thế Anh": "テ・アン",
+  "Hôm nay, 10:00": "今日 10:00",
+  "Hôm nay, 10:10": "今日 10:10",
+  "Hôm nay, 10:15": "今日 10:15",
+  "Hai người không thể đặt cùng một phòng vào cùng một khung giờ.": "同じ部屋を同じ時間に二人が予約できないこと。",
+  "Hai người vẫn đặt được cùng một phòng vào cùng một giờ. Mình nên xử lý thế nào?": "同じ部屋を同じ時間に二人が予約できてしまいます。どうしたらいいですか？",
+  "Trước khi lưu đặt phòng, hãy kiểm tra lại lần nữa xem phòng còn trống không.": "予約を保存する前に、もう一度、部屋が空いているか確認しよう。",
+  "Mình là trưởng nhóm. Dự án đang chậm, mình lo không kịp. Mình nên bắt đầu từ đâu?": "チームのリーダーです。開発が遅れています。間に合うか心配です。何から始めたらいいですか？"
 }

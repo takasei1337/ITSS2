@@ -16,7 +16,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { DropdownSelect, FieldError, PageHeading } from "../components/UI";
 import { MOOD_OPTIONS, normalizeMoodLabel } from "../data/mockResponses";
 import { useApp } from "../store/AppContext";
@@ -45,10 +45,15 @@ export function AnonymousSharePage() {
     addCommunityComment,
     toggleCommunityCommentHelpful,
   } = useApp();
+  const [searchParams] = useSearchParams();
+  const isDemoPreset = searchParams.get("demo") === "1";
+  const hasDemoProject = state.projects.some((project) => project.id === "demo-study-room");
   const [topic, setTopic] = useState<string>(MOOD_OPTIONS[0]);
-  const [selectedProjectId, setSelectedProjectId] = useState("");
-  const [relatedTaskId, setRelatedTaskId] = useState<string>("");
-  const [content, setContent] = useState("");
+  const [selectedProjectId, setSelectedProjectId] = useState(() => (isDemoPreset && hasDemoProject ? "demo-study-room" : ""));
+  const [relatedTaskId, setRelatedTaskId] = useState<string>(() => (isDemoPreset && hasDemoProject ? "demo-task-2" : ""));
+  const [content, setContent] = useState(() =>
+    isDemoPreset ? t("Mình là trưởng nhóm. Dự án đang chậm, mình lo không kịp. Mình nên bắt đầu từ đâu?") : ""
+  );
   const [desiredResponse, setDesiredResponse] = useState<AnonymousPost["desiredResponse"]>("listen");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);

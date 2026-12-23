@@ -249,7 +249,50 @@ export const publicProjects: Project[] = [
   },
 ];
 
+const demoStudyRoomRequirements: Requirement[] = [
+  { id: "demo-req-1", title: "Xem phòng trống theo giờ", description: "Tìm kiếm phòng tự học còn trống theo từng khung giờ trong ngày.", priority: "must" },
+  { id: "demo-req-2", title: "Đặt phòng theo khung giờ", description: "Chọn khung giờ và xác nhận đặt phòng, tránh hai người đặt trùng.", priority: "must" },
+  { id: "demo-req-3", title: "Lưu phòng yêu thích", description: "Đánh dấu phòng thường dùng để mở nhanh ở lần sau.", priority: "could" },
+];
+
 export const seedProjects: Project[] = [
+  {
+    id: "demo-study-room",
+    name: "Ứng dụng đặt phòng tự học",
+    description: "Tìm phòng trống theo giờ và đặt phòng không trùng lịch.",
+    problemStatement: "Sinh viên đến khu tự học nhưng thường hết chỗ, không biết phòng nào còn trống trước khi đi.",
+    targetUsers: "Sinh viên tự học trong trường",
+    objective: "Xem phòng trống theo khung giờ và đặt phòng nhanh, tránh hai người đặt trùng giờ.",
+    projectType: "Web app",
+    field: "Giáo dục",
+    memberCount: "4 người",
+    expectedDuration: "6 tuần",
+    knownSkills: ["HTML/CSS/JS", "React"],
+    referenceProjectId: "sample-room",
+    assigneeNames: "Phong, Thế Anh, Bình, Chi",
+    targetDate: "2026-12-24",
+    status: "in_progress",
+    currentScreen: "S03",
+    updatedAt: "Hôm nay, 10:00",
+    requirements: structuredClone(demoStudyRoomRequirements),
+    technologies: { frontend: "React", backend: "Firebase", database: "Firebase", hosting: "Vercel" },
+    tasks: [
+      {
+        ...buildTasksFromRequirements(demoStudyRoomRequirements, ["Thế Anh"], 1, "2026-12-22")[0],
+        id: "demo-task-1",
+        assigneeName: "Thế Anh",
+        status: "done",
+      },
+      {
+        ...buildTasksFromRequirements(demoStudyRoomRequirements, ["Phong"], 0, "2026-12-24")[1],
+        id: "demo-task-2",
+        assigneeName: "Phong",
+        status: "doing",
+        acceptanceCriteria: "Hai người không thể đặt cùng một phòng vào cùng một khung giờ.",
+      },
+    ],
+    completion: { requirements: false, responsive: true, criticalBugs: true, guide: true },
+  },
   {
     id: "group-capstone",
     name: "Website quản lý đồ án nhóm",
@@ -277,6 +320,27 @@ export const seedProjects: Project[] = [
 ];
 
 export const seedTeamDiscussions: TeamDiscussionPost[] = [
+  {
+    id: "team-post-demo",
+    projectId: "demo-study-room",
+    projectName: "Ứng dụng đặt phòng tự học",
+    authorAlias: "Thành viên ẩn danh",
+    topic: "Áp lực vì tiến độ",
+    content: "Hai người vẫn đặt được cùng một phòng vào cùng một giờ. Mình nên xử lý thế nào?",
+    desiredResponse: "action",
+    relatedTaskTitle: "Đặt phòng theo khung giờ",
+    createdAt: "Hôm nay, 10:10",
+    isOwn: true,
+    comments: [
+      {
+        id: "team-comment-demo-1",
+        authorName: "Thế Anh",
+        content: "Trước khi lưu đặt phòng, hãy kiểm tra lại lần nữa xem phòng còn trống không.",
+        createdAt: "Hôm nay, 10:15",
+        helpful: false,
+      },
+    ],
+  },
   {
     id: "team-post-1",
     projectId: "group-capstone",
