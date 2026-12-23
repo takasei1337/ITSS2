@@ -1,4 +1,4 @@
-import { t, taskGuide, generated, taskName, requirementName } from "../i18n";
+import { t, taskGuide, generated, taskName, requirementName, authorLabel } from "../i18n";
 import {
   CalendarClock,
   CheckSquare,
@@ -108,7 +108,7 @@ export function PlanningPage({ projectId }: { projectId: string }) {
   const assigneeOptions = useMemo(
     () => [
       { value: "", label: t("Chưa phân công") },
-      ...members.map((name) => ({ value: name, label: name })),
+      ...members.map((name) => ({ value: name, label: authorLabel(name) })),
     ],
     [members]
   );

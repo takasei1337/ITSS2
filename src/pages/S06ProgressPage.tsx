@@ -1,4 +1,4 @@
-import { t, taskGuide, generated, language, taskName } from "../i18n";
+import { t, taskGuide, generated, language, taskName, authorLabel } from "../i18n";
 import {
   AlertCircle,
   CalendarDays,
@@ -149,7 +149,7 @@ export function ProgressPage({ projectId }: { projectId: string }) {
             <div key={task.id}>
               <strong className={"due-" + tone}><Clock3 size={14} />{generated(label)}</strong>
               <span>{taskName(task)}</span>
-              <small><UserRound size={15} />{task.assigneeName || t("Chưa phân công")}</small>
+              <small><UserRound size={15} />{task.assigneeName ? authorLabel(task.assigneeName) : t("Chưa phân công")}</small>
               <button type="button" onClick={() => navigate("/projects/" + projectId + "/planning?task=" + encodeURIComponent(task.id) + "&edit=due")}>
                 <CalendarDays size={15} /> {t("Sửa hạn")}
               </button>
@@ -176,7 +176,7 @@ export function ProgressPage({ projectId }: { projectId: string }) {
           options={[
             { value: "all", label: t("Tất cả người phụ trách") },
             { value: "none", label: t("Chưa phân công") },
-            ...assignees.map((name) => ({ value: "name:" + name, label: name })),
+            ...assignees.map((name) => ({ value: "name:" + name, label: authorLabel(name) })),
           ]}
         />
         <DropdownSelect
@@ -241,7 +241,7 @@ export function ProgressPage({ projectId }: { projectId: string }) {
                       {task.weekLabel && <em className="week-pill">{generated(task.weekLabel)}</em>}
                     </strong>
                     <small>
-                      <UserRound size={14} /> {task.assigneeName || t("Chưa phân công")}
+                      <UserRound size={14} /> {task.assigneeName ? authorLabel(task.assigneeName) : t("Chưa phân công")}
                       {notice && <b className={"due-" + notice.tone}>{generated(notice.label)}</b>}
                       {task.dueDate && (
                         <>

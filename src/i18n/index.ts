@@ -36,7 +36,18 @@ export function technology(value?: string) {
 }
 
 export function authorLabel(name: string) {
-  return ["Thành viên ẩn danh", "Thành viên trong nhóm", "Sinh viên CNTT (K66)", "Mentor học phần", "Thế Anh"].includes(name)
+  return [
+    "Thành viên ẩn danh",
+    "Thành viên trong nhóm",
+    "Sinh viên CNTT (K66)",
+    "Mentor học phần",
+    "Phong",
+    "Thế Anh",
+    "An",
+    "Bình",
+    "Chi",
+    "Dũng",
+  ].includes(name)
     ? t(name) : name;
 }
 
@@ -46,7 +57,7 @@ export function requirementName(item: Requirement) {
 }
 
 export function taskName(task: Task) {
-  const template = task.fromTemplate ?? /^(task-w1-|task-\d{1,3}$)/.test(task.id);
+  const template = task.fromTemplate ?? /^(task-w1-|demo-task-\d+|task-\d{1,3}$)/.test(task.id);
   return template ? generated(task.title) : task.title;
 }
 

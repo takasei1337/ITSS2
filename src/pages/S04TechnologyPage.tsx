@@ -1,4 +1,4 @@
-import { t, generated, language, matchReason, suitability, roadmapStep, taskName, projectText, technology } from "../i18n";
+import { t, generated, language, matchReason, suitability, roadmapStep, taskName, projectText, technology, authorLabel } from "../i18n";
 import {
   Check,
   CalendarDays,
@@ -288,7 +288,7 @@ export function TechnologyPage({ projectId }: { projectId: string }) {
                   <small>{generated(task.suggestionSource)}</small>
                   <p>{generated(task.acceptanceCriteria)}</p>
                 </div>
-                <span><UserRound size={15} /> {task.assigneeName || t("Chưa phân công")}</span>
+                <span><UserRound size={15} /> {task.assigneeName ? authorLabel(task.assigneeName) : t("Chưa phân công")}</span>
                 <span><CalendarDays size={15} /> {task.dueDate ? task.dueDate.split("-").reverse().join("/") : t("Chưa đặt hạn")}</span>
               </article>
             ))}

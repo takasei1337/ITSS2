@@ -186,7 +186,7 @@ export function TeamDiscussionPage() {
           <details className="team-discussion-card team-hidden">
             <summary>{t("Bài đã gỡ khỏi nhóm (")}{hiddenPosts.length})</summary>
             {hiddenPosts.map(post => <div key={post.id}>
-              <p className="team-post-content">{post.id === "team-post-1" ? t(post.content) : post.content}</p>
+              <p className="team-post-content">{/^team-post-(1|demo)$/.test(post.id) ? t(post.content) : post.content}</p>
               <button type="button" className="button secondary small-btn" onClick={() => restoreTeamPost(post.id)}>
                 {t("Chia sẻ lại")}
               </button>
@@ -228,7 +228,7 @@ export function TeamDiscussionPage() {
                     )}
                   </header>
 
-                  <p className="team-post-content">{post.id === "team-post-1" ? t(post.content) : post.content}</p>
+                  <p className="team-post-content">{/^team-post-(1|demo)$/.test(post.id) ? t(post.content) : post.content}</p>
 
                   <div className="team-comments-block">
                     <div className="team-comments-title">
@@ -244,7 +244,7 @@ export function TeamDiscussionPage() {
                               <strong>{authorLabel(comment.authorName)}</strong>
                               <small>{t(comment.createdAt)}</small>
                             </div>
-                            <p>{/^(team|community)-comment-\d{1,3}$/.test(comment.id) ? t(comment.content) : comment.content}</p>
+                            <p>{/^(team|community)-comment-(demo-)?\d{1,3}$/.test(comment.id) ? t(comment.content) : comment.content}</p>
                             <button
                               type="button"
                               className={`team-comment-helpful ${comment.helpful ? "active" : ""}`}

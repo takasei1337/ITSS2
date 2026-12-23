@@ -1,4 +1,4 @@
-import { t, generated, language, projectText } from "../i18n";
+import { t, generated, language, projectText, authorLabel } from "../i18n";
 import { Modal, projectTypeLabel } from "../components/UI";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -135,7 +135,7 @@ function ProjectCard({
           <Clock3 size={14} /> {t(project.updatedAt)}
         </span>
         <span>
-          <UsersRound size={14} /> {[...new Set(project.tasks.map(task => task.assigneeName).filter(Boolean))].join(", ") || t("Chưa phân công")}
+          <UsersRound size={14} /> {[...new Set(project.tasks.map(task => task.assigneeName).filter(Boolean))].map((name) => authorLabel(name as string)).join(", ") || t("Chưa phân công")}
         </span>
       </div>
       <button className="card-continue" type="button" onClick={onOpen}>
